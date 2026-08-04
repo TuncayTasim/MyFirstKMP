@@ -25,9 +25,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.myfirstkmp.data.ReminderDao
+import kotlinx.datetime.LocalDate
 
 @Composable
 fun App(reminderDao: ReminderDao) {
@@ -40,6 +40,8 @@ fun App(reminderDao: ReminderDao) {
     val reminders by viewModel.reminders.collectAsState()
 
     var newTitle by remember { mutableStateOf("") }
+    var newDescription by remember { mutableStateOf("") }
+    var newDueDateText by remember { mutableStateOf("") }
 
     MaterialTheme {
         Column(
@@ -57,11 +59,26 @@ fun App(reminderDao: ReminderDao) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(onClick = {
-                    viewModel.addReminder(newTitle)
+                    val parsedDate = newDueDateText.trim().takeIf { it.isNotEmpty() }?.let { text ->
+                        runCatching { LocalDate.parse(text) }.getOrNull()
+                    }
+                    viewModel.addReminder(newTitle, newDescription, parsedDate)
                     newTitle = ""
+                    newDescription = ""
+                    newDueDateText = ""
                 }) {
                     Text("Add")
                 }
+                TextField(
+                    value = newDescription,
+                    onValueChange = { newDescription = it },
+                    label = { Text("Description") },
+                )
+                TextField(
+                    value = newDueDateText,
+                    onValueChange = { newDueDateText = it },
+                    label = { Text("Due date (YYYY-MM-DD, optional)") },
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -76,10 +93,15 @@ fun App(reminderDao: ReminderDao) {
                             checked = reminder.isDone,
                             onCheckedChange = { viewModel.toggleDone(reminder) },
                         )
-                        Text(
-                            text = reminder.title,
-                            modifier = Modifier.fillMaxWidth(0.7f),
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(reminder.title)
+                            if (reminder.description.isNotBlank()) {
+                                Text(reminder.description, style = MaterialTheme.typography.bodySmall)
+                            }
+                            reminder.dueDate?.let { date ->
+                                Text("Due: $date", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                         TextButton(onClick = { viewModel.deleteReminder(reminder) }) {
                             Text("Delete")
                         }
