@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 
 class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
 
@@ -20,10 +21,10 @@ class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
             initialValue = emptyList(),
         )
 
-    fun addReminder(title: String) {
+    fun addReminder(title: String, description: String, dueDate: LocalDate?) {
         if (title.isBlank()) return
         viewModelScope.launch {
-            dao.insertReminder(Reminder(title = title))
+            dao.insertReminder(Reminder(title = title, description = description, dueDate = dueDate))
         }
     }
 

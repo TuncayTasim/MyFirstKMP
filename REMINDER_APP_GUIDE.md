@@ -36,6 +36,10 @@ everything **new** you'll run into, explained against C#:
 | `expect` / `actual` | Declares something in shared code (`expect`) whose real implementation differs per platform (`actual`) — Android vs iOS vs Desktop | Similar in spirit to an interface + platform-specific implementation, but a first-class multiplatform-only language feature. Your project already uses this in `Platform.kt`! |
 | Trailing lambda syntax `foo { ... }` | If the last parameter of a function is a lambda, you can write it outside the parentheses | Not really present in C#; closest is a fluent builder callback |
 | Gradle Version Catalog (`libs.versions.toml`) | Central place listing dependency versions, referenced as `libs.xxx.yyy` | Similar to central `Directory.Packages.props` in NuGet central package management |
+| `kotlinx.datetime.LocalDate` | A multiplatform date type (no time zone/JVM `Date` baggage) | `DateOnly` (C# 10+) |
+| `@TypeConverter` (Room) | Tells Room how to store/read a type SQLite doesn't understand natively (e.g. `LocalDate` ↔ `String`) | An EF Core **Value Converter** (`HasConversion(...)`) |
+| Stateless vs. stateful `@Composable` | A "stateless"/"presentational" Composable only takes data + lambdas as parameters (no ViewModel/DB); a "stateful" one owns the ViewModel and passes data down | Similar to "dumb" vs "smart" components in React, or a View vs a ViewModel+View pair |
+| `@Preview` | An annotation that tells Android Studio to render a Composable in the **Preview pane** without running the whole app | Closest thing: a Storybook story, or a XAML/WPF design-time view — but live, no emulator needed |
 
 You don't need to memorize all of this now — just refer back here whenever something in the code
 below looks unfamiliar.
@@ -489,7 +493,423 @@ dependencies {
 
 ---
 
-## Part 6 — Build & run
+## Part 6 — Add a description and a due date to `Reminder`
+
+Right now a `Reminder` only has a `title`. Let's add a free-text `description` and an optional
+`dueDate`. For the date, we'll use **`kotlinx-datetime`** — the official Kotlin Multiplatform date
+library (works identically on Android, iOS, Desktop — unlike `java.time` or `java.util.Date`,
+which aren't available/idiomatic everywhere in KMP).
+
+### 7.1 Add the `kotlinx-datetime` dependency
+
+`gradle/libs.versions.toml`:
+
+```toml
+[versions]
+# ...existing code...
+room = "2.7.2"
+ksp = "2.3.11"
+# NEW:
+kotlinxDatetime = "0.8.0"
+
+[libraries]
+# ...existing code...
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version = "1.9.0" }
+# NEW:
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
+```
+
+`shared/build.gradle.kts`:
+
+```kotlin
+commonMain.dependencies {
+    // ...existing code...
+    implementation(libs.room.runtime)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.datetime) // NEW
+}
+```
+
+### 7.2 Update the `Reminder` entity
+
+```kotlin
+package com.example.myfirstkmp.data
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import kotlinx.datetime.LocalDate
+
+@Entity(tableName = "reminders")
+data class Reminder(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val title: String,
+    val description: String = "",
+    val dueDate: LocalDate? = null,
+    val isDone: Boolean = false,
+)
+```
+
+**What's new here for you:**
+- `val dueDate: LocalDate? = null` — the `?` makes it nullable (you already know this from null
+  safety!), used here because a due date is *optional* — a reminder without one is perfectly
+  valid. This is exactly the kind of case Kotlin's null safety was designed for: the compiler
+  forces you to handle the "no date" case everywhere you use `dueDate`, instead of risking a
+  `NullReferenceException` at runtime like an unchecked C# reference would.
+
+### 7.3 Teach Room how to store a `LocalDate` — `Converters.kt`
+
+SQLite only understands a handful of primitive column types (`TEXT`, `INTEGER`, `REAL`, `BLOB`).
+It has no idea what a `LocalDate` is, so we need to tell Room how to convert one to something it
+*can* store, and back. Create
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/data/Converters.kt`:
+
+```kotlin
+package com.example.myfirstkmp.data
+
+import androidx.room.TypeConverter
+import kotlinx.datetime.LocalDate
+
+class Converters {
+    @TypeConverter
+    fun fromLocalDate(date: LocalDate?): String? = date?.toString() // e.g. "2026-08-10"
+
+    @TypeConverter
+    fun toLocalDate(value: String?): LocalDate? = value?.let { LocalDate.parse(it) }
+}
+```
+
+**What's new here for you:**
+- `@TypeConverter` — exactly like an EF Core **value converter**: a pair of functions Room calls
+  automatically whenever it reads/writes a `LocalDate` column. You never call these functions
+  yourself.
+- `date?.let { ... }` — `?.` ("safe call") only proceeds if `date` isn't null; `let { }` here gives
+  you a non-null `it` inside the block. Together, `value?.let { LocalDate.parse(it) }` reads as:
+  "if `value` isn't null, parse it into a `LocalDate`; otherwise, the whole expression is `null`."
+  This is a very common Kotlin idiom you'll see everywhere — it's like C#'s `value is null ? null
+  : LocalDate.Parse(value)`, but composable and chainable.
+
+Now register the converters on the database — update `ReminderDatabase.kt`:
+
+```kotlin
+package com.example.myfirstkmp.data
+
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+
+@Database(entities = [Reminder::class], version = 1, exportSchema = false)
+@TypeConverters(Converters::class)
+abstract class ReminderDatabase : RoomDatabase() {
+    abstract fun reminderDao(): ReminderDao
+}
+```
+
+### 7.4 Update the ViewModel to accept the new fields
+
+`RemindersViewModel.kt`:
+
+```kotlin
+fun addReminder(title: String, description: String, dueDate: LocalDate?) {
+    if (title.isBlank()) return
+    viewModelScope.launch {
+        dao.insert(
+            Reminder(
+                title = title,
+                description = description,
+                dueDate = dueDate,
+            )
+        )
+    }
+}
+```
+
+(Add `import kotlinx.datetime.LocalDate` at the top.)
+
+### 7.5 Update the UI form and list row
+
+In `App.kt`, add two more pieces of form state and two more fields, then show the extra info in
+each row:
+
+```kotlin
+var newTitle by remember { mutableStateOf("") }
+var newDescription by remember { mutableStateOf("") }
+var newDueDateText by remember { mutableStateOf("") } // user types "2026-08-10"
+
+// ...inside the "Add" Button onClick:
+Button(onClick = {
+    val parsedDate = newDueDateText.trim().takeIf { it.isNotEmpty() }?.let { text ->
+        runCatching { LocalDate.parse(text) }.getOrNull()
+    }
+    viewModel.addReminder(newTitle, newDescription, parsedDate)
+    newTitle = ""
+    newDescription = ""
+    newDueDateText = ""
+}) {
+    Text("Add")
+}
+
+// ...and add extra TextFields above/below the title field:
+TextField(
+    value = newDescription,
+    onValueChange = { newDescription = it },
+    label = { Text("Description") },
+)
+TextField(
+    value = newDueDateText,
+    onValueChange = { newDueDateText = it },
+    label = { Text("Due date (YYYY-MM-DD, optional)") },
+)
+
+// ...and in the reminder row, show description/date under the title:
+Column(modifier = Modifier.weight(1f)) {
+    Text(reminder.title)
+    if (reminder.description.isNotBlank()) {
+        Text(reminder.description, style = MaterialTheme.typography.bodySmall)
+    }
+    reminder.dueDate?.let { date ->
+        Text("Due: $date", style = MaterialTheme.typography.bodySmall)
+    }
+}
+```
+
+**What's new here for you:**
+- `runCatching { ... }.getOrNull()` — Kotlin's structured alternative to `try`/`catch` as an
+  *expression*. `runCatching { LocalDate.parse(text) }` returns a `Result<LocalDate>` that is
+  either success or failure; `.getOrNull()` unwraps it to the value or `null` if parsing threw.
+  Roughly equivalent to a C# helper like:
+  ```csharp
+  LocalDate? parsedDate = null;
+  try { parsedDate = LocalDate.Parse(text); } catch { /* ignored */ }
+  ```
+  but as a single expression instead of a statement block.
+- `text.trim().takeIf { it.isNotEmpty() }` — `takeIf { }` returns the value itself if the
+  condition is true, or `null` otherwise. Combined with `?.let { }`, this whole chain reads as:
+  "if there's non-blank text, try to parse it as a date; if not, there's no due date." No
+  `if`/`else` needed.
+
+Full section 4 code listing above (Part 4) should now include these extra fields — the guide keeps
+the base version there for simplicity; apply these deltas on top of it.
+
+---
+
+## Part 7 — Split the UI so you get **live `@Preview`**
+
+Right now `App(reminderDao: ReminderDao)` needs a *real* Room database to even render — which
+means every time you tweak a `Text` color or a `Spacer` size, you have to build + deploy + wait for
+an emulator. That's slow and is *not* how Compose is meant to be used.
+
+The fix: separate your UI into two layers, a pattern you'll use constantly in Compose:
+
+1. A **stateless / "presentational" Composable** — takes plain data and lambda callbacks as
+   parameters. It has *zero* knowledge of `ReminderDao`, `RemindersViewModel`, or Room. This is the
+   one we preview.
+2. A **stateful "screen" Composable** (`App`) — owns the `ViewModel`, collects the `StateFlow`,
+   and simply forwards data + callbacks down to the presentational one.
+
+### 8.1 Extract `ReminderScreen` — the stateless part
+
+Create `shared/src/commonMain/kotlin/com/example/myfirstkmp/ReminderScreen.kt`:
+
+```kotlin
+package com.example.myfirstkmp
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.example.myfirstkmp.data.Reminder
+
+@Composable
+fun ReminderScreen(
+    reminders: List<Reminder>,
+    newTitle: String,
+    newDescription: String,
+    newDueDateText: String,
+    onTitleChange: (String) -> Unit,
+    onDescriptionChange: (String) -> Unit,
+    onDueDateTextChange: (String) -> Unit,
+    onAddClick: () -> Unit,
+    onToggle: (Reminder) -> Unit,
+    onDelete: (Reminder) -> Unit,
+) {
+    MaterialTheme {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeContentPadding()
+                .padding(16.dp)
+        ) {
+            TextField(
+                value = newTitle,
+                onValueChange = onTitleChange,
+                label = { Text("New reminder") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextField(
+                value = newDescription,
+                onValueChange = onDescriptionChange,
+                label = { Text("Description") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextField(
+                    value = newDueDateText,
+                    onValueChange = onDueDateTextChange,
+                    label = { Text("Due date (YYYY-MM-DD)") },
+                    modifier = Modifier.fillMaxWidth(0.7f),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(onClick = onAddClick) {
+                    Text("Add")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            LazyColumn {
+                items(reminders, key = { it.id }) { reminder ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            checked = reminder.isDone,
+                            onCheckedChange = { onToggle(reminder) },
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(reminder.title)
+                            if (reminder.description.isNotBlank()) {
+                                Text(reminder.description, style = MaterialTheme.typography.bodySmall)
+                            }
+                            reminder.dueDate?.let { date ->
+                                Text("Due: $date", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        TextButton(onClick = { onDelete(reminder) }) {
+                            Text("Delete")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---- Live preview, with fake in-memory data — no database, no emulator needed ----
+@Preview
+@Composable
+private fun ReminderScreenPreview() {
+    ReminderScreen(
+        reminders = listOf(
+            Reminder(id = 1, title = "Buy milk", description = "2% please", isDone = false),
+            Reminder(id = 2, title = "Pay rent", description = "", isDone = true),
+        ),
+        newTitle = "",
+        newDescription = "",
+        newDueDateText = "",
+        onTitleChange = {},
+        onDescriptionChange = {},
+        onDueDateTextChange = {},
+        onAddClick = {},
+        onToggle = {},
+        onDelete = {},
+    )
+}
+```
+
+### 8.2 Slim down `App` — the stateful part
+
+`App.kt` now becomes tiny; it just wires the ViewModel's state and callbacks into
+`ReminderScreen`:
+
+```kotlin
+package com.example.myfirstkmp
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.myfirstkmp.data.Reminder
+import com.example.myfirstkmp.data.ReminderDao
+import kotlinx.datetime.LocalDate
+
+@Composable
+fun App(reminderDao: ReminderDao) {
+    val viewModel = remember { RemindersViewModel(reminderDao) }
+    val reminders by viewModel.reminders.collectAsState()
+
+    var newTitle by remember { mutableStateOf("") }
+    var newDescription by remember { mutableStateOf("") }
+    var newDueDateText by remember { mutableStateOf("") }
+
+    ReminderScreen(
+        reminders = reminders,
+        newTitle = newTitle,
+        newDescription = newDescription,
+        newDueDateText = newDueDateText,
+        onTitleChange = { newTitle = it },
+        onDescriptionChange = { newDescription = it },
+        onDueDateTextChange = { newDueDateText = it },
+        onAddClick = {
+            val parsedDate = newDueDateText.trim().takeIf { it.isNotEmpty() }?.let { text ->
+                runCatching { LocalDate.parse(text) }.getOrNull()
+            }
+            viewModel.addReminder(newTitle, newDescription, parsedDate)
+            newTitle = ""
+            newDescription = ""
+            newDueDateText = ""
+        },
+        onToggle = { reminder -> viewModel.toggleDone(reminder) },
+        onDelete = { reminder -> viewModel.deleteReminder(reminder) },
+    )
+}
+```
+
+### 8.3 Open the live preview in Android Studio
+
+1. Open `ReminderScreen.kt`.
+2. In the top-right of the editor, click the **Split** (or **Design**) view button — you'll see
+   your UI rendered next to the code.
+3. Change anything in `ReminderScreenPreview()` (or in `ReminderScreen` itself, e.g. a color,
+   padding, or the fake sample list) and the preview **re-renders automatically** within a second
+   or two, no build/emulator needed.
+4. For a fully interactive preview (click checkboxes, type in fields, etc.), click the little
+   **▶ "Interactive Mode"** icon in the top-left corner of the preview pane.
+5. You can also enable **Live Edit** (Settings ▸ Editor ▸ Compose ▸ Live Edit) to push code changes
+   straight to a *running* emulator/device without a full rebuild — useful once you're testing the
+   real, database-backed `App` too.
+
+> 💡 Why did we bother splitting `App` into two functions instead of just adding an `@Preview` on
+> `App` itself? Because `App` needs a real `ReminderDao`, which needs a real Room database, which
+> needs an Android `Context` — none of which exist at preview time. `ReminderScreen` needs *none*
+> of that: it's pure data in, events out. This "stateless UI + stateful wrapper" split is standard
+> Compose architecture, not just a preview trick — it also makes `ReminderScreen` trivially unit
+> testable later.
+
+---
+
+## Part 8 — Build & run
 
 From the project root in PowerShell:
 
@@ -534,6 +954,16 @@ storage, surviving app restarts.
 - **Warning: "Schema export directory was not provided..."** → harmless, but to silence it either
   pass `exportSchema = false` to `@Database(...)` (what we did above) or apply the Room Gradle
   plugin and configure `room.schemaLocation`.
+- **`Unresolved reference 'LocalDate'` / `'parse'`** → make sure you added the
+  `kotlinx-datetime` dependency to `commonMain.dependencies` in `shared/build.gradle.kts` (Part 6)
+  and re-synced Gradle.
+- **`Cannot figure out how to save this field into database`** → Room error meaning it hit a type
+  it doesn't know how to store (e.g. you added a new non-primitive field but forgot a
+  `@TypeConverter`, or forgot `@TypeConverters(Converters::class)` on `ReminderDatabase`).
+- **Preview pane shows "Render problem" or stays blank** → click the little refresh icon in the
+  preview toolbar, or *Build ▸ Clean Project* once. Also double check the `@Preview` function
+  itself takes **no parameters** (ours, `ReminderScreenPreview()`, doesn't — it hardcodes the fake
+  data and no-op lambdas itself).
 
 ---
 
@@ -550,5 +980,11 @@ storage, surviving app restarts.
    `androidApp` like we did here.
 4. **Scope functions** `let`, `apply`, `also`, `run`, `with` — small but very idiomatic Kotlin
    tools you'll see everywhere in sample code and libraries.
-5. Add a due-date field (`kotlinx-datetime` library) and local notifications via `WorkManager`.
+5. **Local notifications** via `WorkManager` (Android) so a reminder actually pings you on its due
+   date — a natural next step now that `dueDate` exists.
+6. **Room `@Query` with `WHERE`** — e.g. `getOverdue(today: LocalDate): Flow<List<Reminder>>` with
+   `@Query("SELECT * FROM reminders WHERE dueDate < :today AND isDone = 0")`, to filter reminders
+   instead of always loading everything.
+7. Add more `@Preview`s with different sample data (empty list, very long titles, many items) to
+   catch UI edge cases without ever touching an emulator.
 
