@@ -248,7 +248,7 @@ abstract class ReminderDatabase : RoomDatabase() {
   `typeof(Reminder)` in C#.
 - `abstract class ... : RoomDatabase()` — abstract classes in Kotlin work like C#'s; you can't do
   `ReminderDatabase()` directly. Room's KSP processor generates a concrete subclass for you.
-- `abstract fun reminderDao(): ReminderDao` — an abstract method with no body; Room implements it
+- `abstract fun reminderDao(): ReminderDao` — an abstract method with nobody; Room implements it
   to return the generated DAO implementation.
 
 ---
@@ -500,7 +500,7 @@ Right now a `Reminder` only has a `title`. Let's add a free-text `description` a
 library (works identically on Android, iOS, Desktop — unlike `java.time` or `java.util.Date`,
 which aren't available/idiomatic everywhere in KMP).
 
-### 7.1 Add the `kotlinx-datetime` dependency
+### 6.1 Add the `kotlinx-datetime` dependency
 
 `gradle/libs.versions.toml`:
 
@@ -530,7 +530,7 @@ commonMain.dependencies {
 }
 ```
 
-### 7.2 Update the `Reminder` entity
+### 6.2 Update the `Reminder` entity
 
 ```kotlin
 package com.example.myfirstkmp.data
@@ -557,7 +557,7 @@ data class Reminder(
   forces you to handle the "no date" case everywhere you use `dueDate`, instead of risking a
   `NullReferenceException` at runtime like an unchecked C# reference would.
 
-### 7.3 Teach Room how to store a `LocalDate` — `Converters.kt`
+### 6.3 Teach Room how to store a `LocalDate` — `Converters.kt`
 
 SQLite only understands a handful of primitive column types (`TEXT`, `INTEGER`, `REAL`, `BLOB`).
 It has no idea what a `LocalDate` is, so we need to tell Room how to convert one to something it
@@ -605,7 +605,7 @@ abstract class ReminderDatabase : RoomDatabase() {
 }
 ```
 
-### 7.4 Update the ViewModel to accept the new fields
+### 6.4 Update the ViewModel to accept the new fields
 
 `RemindersViewModel.kt`:
 
@@ -626,7 +626,7 @@ fun addReminder(title: String, description: String, dueDate: LocalDate?) {
 
 (Add `import kotlinx.datetime.LocalDate` at the top.)
 
-### 7.5 Update the UI form and list row
+### 6.5 Update the UI form and list row
 
 In `App.kt`, add two more pieces of form state and two more fields, then show the extra info in
 each row:
@@ -691,6 +691,59 @@ Column(modifier = Modifier.weight(1f)) {
 Full section 4 code listing above (Part 4) should now include these extra fields — the guide keeps
 the base version there for simplicity; apply these deltas on top of it.
 
+### 6.6 ⚠️ Bump the database version (or the app will crash on launch!)
+
+You just changed the **shape** of the `reminders` table (added `description`/`dueDate` columns).
+If you already ran the app once *before* making this change, there's an old `reminders.db` file
+sitting on your emulator/device with the *old* table shape. Room fingerprints the schema and
+checks it on every app launch — if your code's schema no longer matches the file on disk, Room
+throws and your app **crashes immediately on open**:
+
+```
+java.lang.IllegalStateException: Room cannot verify the data integrity. Looks like you've
+changed schema but forgot to update the version number. Expected identity hash: ..., found: ...
+```
+
+This is the Room equivalent of running your app against a database that's missing a pending EF
+Core migration. Fix it in two places:
+
+1. Bump the version in `ReminderDatabase.kt`:
+
+   ```kotlin
+   @Database(entities = [Reminder::class], version = 2, exportSchema = false) // was version = 1
+   @TypeConverters(Converters::class)
+   abstract class ReminderDatabase : RoomDatabase() {
+       abstract fun reminderDao(): ReminderDao
+   }
+   ```
+
+2. Tell Room what to do when it sees an old version with no matching `Migration` — in
+   `MainActivity.kt`:
+
+   ```kotlin
+   val database = Room.databaseBuilder(
+       context = applicationContext,
+       klass = ReminderDatabase::class.java,
+       name = "reminders.db",
+   )
+       // While learning/prototyping: if the schema changed and there's no real Migration,
+       // just drop and recreate the tables instead of crashing. This WIPES existing data on
+       // a schema change - fine here, but NOT what a real app with data you care about would
+       // do (there you'd write a proper Migration to preserve rows across the upgrade).
+       .fallbackToDestructiveMigration(dropAllTables = true)
+       .build()
+   ```
+
+**What's new here for you:**
+- `version` — like an EF Core migration id, bumped by *you* every time the entity shape changes.
+- `.fallbackToDestructiveMigration(dropAllTables = true)` — the "just drop and recreate" escape
+  hatch, roughly like deleting your local dev DB and re-running `dotnet ef database update` from
+  scratch instead of writing an incremental migration. Perfectly fine while learning/prototyping;
+  for a real app you'd instead write a Room `Migration(1, 2) { connection -> /* ALTER TABLE ... */ }`
+  that preserves existing rows.
+- Every time you touch `Reminder`'s properties again in the future, remember to repeat this step
+  (bump `version`, one more than the last).
+
 ---
 
 ## Part 7 — Split the UI so you get **live `@Preview`**
@@ -707,7 +760,7 @@ The fix: separate your UI into two layers, a pattern you'll use constantly in Co
 2. A **stateful "screen" Composable** (`App`) — owns the `ViewModel`, collects the `StateFlow`,
    and simply forwards data + callbacks down to the presentational one.
 
-### 8.1 Extract `ReminderScreen` — the stateless part
+### 7.1 Extract `ReminderScreen` — the stateless part
 
 Create `shared/src/commonMain/kotlin/com/example/myfirstkmp/ReminderScreen.kt`:
 
@@ -836,7 +889,7 @@ private fun ReminderScreenPreview() {
 }
 ```
 
-### 8.2 Slim down `App` — the stateful part
+### 7.2 Slim down `App` — the stateful part
 
 `App.kt` now becomes tiny; it just wires the ViewModel's state and callbacks into
 `ReminderScreen`:
@@ -886,7 +939,7 @@ fun App(reminderDao: ReminderDao) {
 }
 ```
 
-### 8.3 Open the live preview in Android Studio
+### 7.3 Open the live preview in Android Studio
 
 1. Open `ReminderScreen.kt`.
 2. In the top-right of the editor, click the **Split** (or **Design**) view button — you'll see
@@ -960,8 +1013,16 @@ storage, surviving app restarts.
 - **`Cannot figure out how to save this field into database`** → Room error meaning it hit a type
   it doesn't know how to store (e.g. you added a new non-primitive field but forgot a
   `@TypeConverter`, or forgot `@TypeConverters(Converters::class)` on `ReminderDatabase`).
+- **App crashes immediately on launch with `Room cannot verify the data integrity... forgot to
+  update the version number`** → you changed `Reminder`'s columns without bumping
+  `@Database(..., version = ...)`, and an old database file with the previous schema already
+  exists on the device/emulator. See Part 6.6 above: bump the `version` number and add
+  `.fallbackToDestructiveMigration(dropAllTables = true)` to `Room.databaseBuilder(...)` in
+  `MainActivity.kt`. (Alternative quick fix without code changes: uninstall the app from the
+  emulator/device — `Settings ▸ Apps ▸ MyFirstKMP ▸ Uninstall`, or `adb uninstall
+  com.example.myfirstkmp` — which deletes the old database file too.)
 - **Preview pane shows "Render problem" or stays blank** → click the little refresh icon in the
-  preview toolbar, or *Build ▸ Clean Project* once. Also double check the `@Preview` function
+  preview toolbar, or *Build ▸ Clean Project* once. Also double-check the `@Preview` function
   itself takes **no parameters** (ours, `ReminderScreenPreview()`, doesn't — it hardcodes the fake
   data and no-op lambdas itself).
 
@@ -980,11 +1041,1239 @@ storage, surviving app restarts.
    `androidApp` like we did here.
 4. **Scope functions** `let`, `apply`, `also`, `run`, `with` — small but very idiomatic Kotlin
    tools you'll see everywhere in sample code and libraries.
-5. **Local notifications** via `WorkManager` (Android) so a reminder actually pings you on its due
-   date — a natural next step now that `dueDate` exists.
-6. **Room `@Query` with `WHERE`** — e.g. `getOverdue(today: LocalDate): Flow<List<Reminder>>` with
-   `@Query("SELECT * FROM reminders WHERE dueDate < :today AND isDone = 0")`, to filter reminders
-   instead of always loading everything.
-7. Add more `@Preview`s with different sample data (empty list, very long titles, many items) to
-   catch UI edge cases without ever touching an emulator.
+
+---
+
+## Part 9 — Suggested Features & Full Implementation Guide
+
+You've built a working Reminders app! Here are **12 new features** organized by difficulty, each with complete implementation code. Pick one to learn next.
+
+### Feature Matrix
+
+| # | Feature | Difficulty | Teaches | Effort | Start Here? |
+|---|---------|-----------|---------|--------|------------|
+| 1 | **Edit existing reminder** | ⭐ Beginner | State restoration, DAO `@Update` | 30 min | ✓ YES |
+| 2 | **Priority levels (enum)** | ⭐ Beginner | Enums in Room, `ORDER BY` | 20 min | ✓ YES |
+| 3 | **Export reminders to CSV** | ⭐ Beginner | File I/O, string building, sequences | 25 min | ✓ YES |
+| 4 | **Search/filter reminders** | ⭐⭐ Intermediate | Room `@Query WHERE`, reactive filtering | 40 min | ✓ YES |
+| 5 | **Dark theme toggle** | ⭐⭐ Intermediate | Material3 theming, `remember` state | 35 min | ✓ YES |
+| 6 | **Separate form page (Navigation)** | ⭐⭐ Intermediate | Jetpack Navigation, sealed class routing | 60 min | ✓ YES |
+| 7 | **Settings screen** | ⭐⭐ Intermediate | DataStore, Flow-based preferences | 45 min | Later |
+| 8 | **Reminder categories** | ⭐⭐ Intermediate | Database relationships, foreign keys, JOIN | 50 min | Later |
+| 9 | **Recurring reminders** | ⭐⭐ Intermediate | Date arithmetic, cron-like logic | 45 min | Later |
+| 10 | **Notifications on due date** | ⭐⭐⭐ Advanced | WorkManager, Android background tasks | 90 min | Later |
+| 11 | **Undo/redo** | ⭐⭐⭐ Advanced | State machines, command pattern | 75 min | Later |
+| 12 | **Swipe-to-delete gesture** | ⭐⭐⭐ Advanced | Compose gestures, animations | 60 min | Later |
+
+---
+
+## Feature 1: Edit Existing Reminder ⭐ Beginner
+
+**What it teaches:** DAO `@Update`, form state restoration, reusing UI for create vs. edit
+
+**C# equivalent:** EF Core `DbSet<T>.Update()`, form binding to existing model
+
+**Steps:**
+
+### 1.1 Add `@Update` method to ReminderDao
+
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/data/ReminderDao.kt`:
+
+```kotlin
+@Dao
+interface ReminderDao {
+    // ...existing code...
+    
+    // NEW: Get a single reminder by ID
+    @Query("SELECT * FROM reminders WHERE id = :id")
+    suspend fun getById(id: Long): Reminder?
+    
+    @Update
+    suspend fun updateReminder(reminder: Reminder)
+}
+```
+
+### 1.2 Add edit function to ViewModel
+
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/RemindersViewModel.kt`:
+
+```kotlin
+class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
+    // ...existing code...
+    
+    fun editReminder(reminderId: Long, newTitle: String, newDescription: String, newDueDate: LocalDate?) {
+        if (newTitle.isBlank()) return
+        viewModelScope.launch {
+            val reminder = dao.getById(reminderId) ?: return@launch
+            dao.updateReminder(
+                reminder.copy(
+                    title = newTitle,
+                    description = newDescription,
+                    dueDate = newDueDate
+                )
+            )
+        }
+    }
+}
+```
+
+### 1.3 Update UI to show edit button and load reminder data
+
+In `App.kt`, add edit state and add an "Edit" button to each list item:
+
+```kotlin
+var editingReminderId by remember { mutableStateOf<Long?>(null) }
+var editTitle by remember { mutableStateOf("") }
+var editDescription by remember { mutableStateOf("") }
+var editDueDateText by remember { mutableStateOf("") }
+
+// In the list item Row, add:
+TextButton(onClick = {
+    editingReminderId = reminder.id
+    editTitle = reminder.title
+    editDescription = reminder.description
+    editDueDateText = reminder.dueDate?.toString() ?: ""
+}) {
+    Text("Edit")
+}
+
+// And add an "Update" button when editingReminderId != null:
+if (editingReminderId != null) {
+    Button(onClick = {
+        val parsedDate = editDueDateText.takeIf { it.isNotEmpty() }?.let { 
+            runCatching { LocalDate.parse(it) }.getOrNull() 
+        }
+        viewModel.editReminder(editingReminderId!!, editTitle, editDescription, parsedDate)
+        editingReminderId = null
+        editTitle = ""
+        editDescription = ""
+        editDueDateText = ""
+    }) {
+        Text("Save")
+    }
+}
+```
+
+**C# analogy:** This is like loading an existing model in ASP.NET MVC, populating a form with its values, and then calling `DbSet.Update(model)` to save changes.
+
+---
+
+## Feature 2: Priority Levels (Enum) ⭐ Beginner
+
+**What it teaches:** Enums in Room entities, ORDER BY with enum columns
+
+**C# equivalent:** `enum Priority` in an EF Core model, sorting by `OrderBy(r => r.Priority)`
+
+### 2.1 Add Priority enum and field to Reminder
+
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/data/Reminder.kt`:
+
+```kotlin
+enum class ReminderPriority {
+    LOW, MEDIUM, HIGH
+}
+
+@Entity(tableName = "reminders")
+data class Reminder(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val title: String,
+    val description: String = "",
+    val dueDate: LocalDate? = null,
+    val isDone: Boolean = false,
+    val priority: ReminderPriority = ReminderPriority.MEDIUM,  // NEW
+)
+```
+
+### 2.2 Update DAO to sort by priority
+
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/data/ReminderDao.kt`:
+
+```kotlin
+@Dao
+interface ReminderDao {
+    // NEW: Get reminders sorted by priority (HIGH first), then by date
+    @Query("""
+        SELECT * FROM reminders 
+        ORDER BY 
+            CASE priority 
+                WHEN 'HIGH' THEN 1 
+                WHEN 'MEDIUM' THEN 2 
+                WHEN 'LOW' THEN 3 
+            END,
+            dueDate ASC
+    """)
+    fun getAllReminders(): Flow<List<Reminder>>
+    
+    // ...rest unchanged...
+}
+```
+
+### 2.3 Add priority picker to form
+
+In `App.kt`:
+
+```kotlin
+var newPriority by remember { mutableStateOf(ReminderPriority.MEDIUM) }
+
+// In the form:
+Row {
+    Text("Priority: ")
+    ReminderPriority.values().forEach { priority ->
+        Button(
+            onClick = { newPriority = priority },
+            modifier = Modifier.padding(4.dp),
+            enabled = newPriority != priority
+        ) {
+            Text(priority.name)
+        }
+    }
+}
+
+// When adding:
+viewModel.addReminder(newTitle, newDescription, parsedDate, newPriority)
+```
+
+### 2.4 Update ViewModel
+
+`RemindersViewModel.kt`:
+
+```kotlin
+fun addReminder(
+    title: String, 
+    description: String, 
+    dueDate: LocalDate?,
+    priority: ReminderPriority = ReminderPriority.MEDIUM  // NEW param
+) {
+    if (title.isBlank()) return
+    viewModelScope.launch {
+        dao.insertReminder(
+            Reminder(
+                title = title,
+                description = description,
+                dueDate = dueDate,
+                priority = priority  // NEW
+            )
+        )
+    }
+}
+```
+
+**C# analogy:** Using an `enum Priority { Low, Medium, High }` in EF Core and sorting with `OrderBy(r => r.Priority).ThenBy(r => r.DueDate)`.
+
+---
+
+## Feature 3: Export to CSV ⭐ Beginner
+
+**What it teaches:** File I/O, string formatting, Kotlin sequences
+
+**C# equivalent:** Writing a CSV file with `File.WriteAllText()` and `StringBuilder`
+
+### 3.1 Add export function to ViewModel
+
+`RemindersViewModel.kt`:
+
+```kotlin
+fun generateCsv(remindersList: List<Reminder>): String {
+    val csv = StringBuilder()
+    csv.append("id,title,description,dueDate,isDone,priority\n")
+    
+    remindersList.forEach { reminder ->
+        csv.append("${reminder.id},")
+        csv.append("\"${reminder.title.replace("\"", "\"\"")}\",")  // Escape quotes
+        csv.append("\"${reminder.description.replace("\"", "\"\"")}\",")
+        csv.append("${reminder.dueDate ?: ""},")
+        csv.append("${reminder.isDone},")
+        csv.append("${reminder.priority}\n")
+    }
+    
+    return csv.toString()
+}
+```
+
+### 3.2 Add export button to UI
+
+In `App.kt`:
+
+```kotlin
+Button(onClick = {
+    val csv = viewModel.generateCsv(reminders)
+    // In a real app, you'd write to file or share via Intent
+    // For now, just log it:
+    android.util.Log.d("EXPORT", csv)
+    // Or show in a Toast/dialog
+}) {
+    Text("Export to CSV")
+}
+```
+
+### 3.3 To actually write to a file (Android-specific)
+
+In `androidApp/src/main/kotlin/com/example/myfirstkmp/MainActivity.kt`:
+
+```kotlin
+private fun saveRemindersToFile(context: Context, csv: String) {
+    val fileName = "reminders_${System.currentTimeMillis()}.csv"
+    val file = File(context.getExternalFilesDir(null), fileName)
+    file.writeText(csv)
+    // Now the file is at: /storage/emulated/0/Android/data/com.example.myfirstkmp/files/reminders_*.csv
+}
+```
+
+**C# analogy:** Using `StringBuilder` to build a CSV string, then `File.WriteAllText(path, csv)` to write it to disk, just like exporting data in a WPF app.
+
+---
+
+## Feature 4: Search/Filter Reminders ⭐⭐ Intermediate
+
+**What it teaches:** Room `@Query` with WHERE, reactive filtering with Flow
+
+**C# equivalent:** LINQ `.Where()`, `IObservable<>.Where()` for reactive filtering
+
+### 4.1 Add search DAO methods
+
+`ReminderDao.kt`:
+
+```kotlin
+@Dao
+interface ReminderDao {
+    // ...existing...
+    
+    // NEW: Filter by title (case-insensitive)
+    @Query("SELECT * FROM reminders WHERE title LIKE '%' || :query || '%' ORDER BY id DESC")
+    fun searchByTitle(query: String): Flow<List<Reminder>>
+    
+    // NEW: Filter by priority
+    @Query("SELECT * FROM reminders WHERE priority = :priority ORDER BY dueDate ASC")
+    fun filterByPriority(priority: String): Flow<List<Reminder>>
+    
+    // NEW: Get only overdue reminders
+    @Query("SELECT * FROM reminders WHERE dueDate < :today AND isDone = 0 ORDER BY dueDate ASC")
+    fun getOverdue(today: LocalDate): Flow<List<Reminder>>
+}
+```
+
+### 4.2 Add search state to ViewModel
+
+`RemindersViewModel.kt`:
+
+```kotlin
+class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
+    // State for search query
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery
+    
+    // Dynamic reminders: when search query changes, show filtered results
+    val reminders: StateFlow<List<Reminder>> = _searchQuery
+        .flatMapLatest { query ->
+            if (query.isBlank()) {
+                dao.getAllReminders()
+            } else {
+                dao.searchByTitle(query)
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+    
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+}
+```
+
+### 4.3 Add search UI
+
+In `App.kt`:
+
+```kotlin
+var searchQuery by remember { mutableStateOf("") }
+
+// Add a search TextField at the top:
+TextField(
+    value = searchQuery,
+    onValueChange = { newQuery ->
+        searchQuery = newQuery
+        viewModel.updateSearchQuery(newQuery)
+    },
+    label = { Text("Search reminders...") },
+    modifier = Modifier.fillMaxWidth(),
+    trailingIcon = {
+        if (searchQuery.isNotEmpty()) {
+            IconButton(onClick = { 
+                searchQuery = ""
+                viewModel.updateSearchQuery("")
+            }) {
+                Text("✕")
+            }
+        }
+    }
+)
+```
+
+**C# analogy:** Using `IObservable<string>` from Reactive Extensions (Rx), subscribing to search input changes with `.Where()`, then binding to a reactive collection that auto-updates as the user types.
+
+---
+
+## Feature 5: Dark Theme Toggle ⭐⭐ Intermediate
+
+**What it teaches:** Material3 theming in Compose, `remember` for UI preferences
+
+**C# equivalent:** WPF `ResourceDictionary` swapping for dark/light themes, or Material Design color schemes
+
+### 5.1 Add dark mode state to ViewModel
+
+`RemindersViewModel.kt`:
+
+```kotlin
+class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
+    // ...existing...
+    
+    private val _isDarkMode = MutableStateFlow(false)
+    val isDarkMode: StateFlow<Boolean> = _isDarkMode
+    
+    fun toggleDarkMode() {
+        _isDarkMode.value = !_isDarkMode.value
+    }
+}
+```
+
+### 5.2 Update App.kt to use theming
+
+Replace the `MaterialTheme` wrapper:
+
+```kotlin
+@Composable
+fun App(reminderDao: ReminderDao) {
+    val viewModel = remember { RemindersViewModel(reminderDao) }
+    val isDarkMode by viewModel.isDarkMode.collectAsState()
+    
+    val colorScheme = if (isDarkMode) {
+        darkColorScheme(
+            primary = Color(0xFFBB86FC),
+            secondary = Color(0xFF03DAC6),
+            tertiary = Color(0xFF03DAC6)
+        )
+    } else {
+        lightColorScheme(
+            primary = Color(0xFF6200EE),
+            secondary = Color(0xFF03DAC6),
+            tertiary = Color(0xFF1F1F1F)
+        )
+    }
+    
+    MaterialTheme(colorScheme = colorScheme) {
+        Column {
+            // Top bar with theme toggle
+            Row(modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Reminders")
+                Button(onClick = { viewModel.toggleDarkMode() }) {
+                    Text(if (isDarkMode) "☀️" else "🌙")
+                }
+            }
+            
+            // Rest of the UI...
+        }
+    }
+}
+```
+
+**C# analogy:** Dynamically swapping `ResourceDictionary` URIs in WPF (`Application.Current.Resources.MergedDictionaries`), or using Jetpack Compose's Material3 dynamic theming (like C# UWP's `ElementTheme`).
+
+---
+
+## Feature 6: Separate Form Page (Navigation) ⭐⭐ Intermediate
+
+**What it teaches:** Jetpack Navigation Compose, sealed class routing, state preservation across screens
+
+**C# equivalent:** ASP.NET MVC routing (`/reminders/create`, `/reminders/edit/{id}`), or WPF navigation/frame
+
+### 6.1 Add Navigation dependency to `libs.versions.toml`
+
+```toml
+[versions]
+# ...existing...
+navigation-compose = "2.7.7"
+
+[libraries]
+# ...existing...
+androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation-compose" }
+
+[plugins]
+# ...existing...
+```
+
+Then add to `shared/build.gradle.kts`:
+
+```kotlin
+commonMain.dependencies {
+    // ...existing...
+    implementation(libs.androidx.navigation.compose)
+}
+```
+
+### 6.2 Create a sealed class for navigation routes
+
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/ReminderNavigation.kt`:
+
+```kotlin
+sealed class ReminderRoute {
+    object List : ReminderRoute()
+    data class EditForm(val reminderId: Long? = null) : ReminderRoute()
+}
+```
+
+### 6.3 Update App to use NavHost
+
+`App.kt`:
+
+```kotlin
+@Composable
+fun App(reminderDao: ReminderDao) {
+    val navController = rememberNavController()
+    val viewModel = remember { RemindersViewModel(reminderDao) }
+    
+    MaterialTheme {
+        NavHost(navController = navController, startDestination = "list") {
+            composable("list") {
+                ReminderListScreen(
+                    viewModel = viewModel,
+                    onNavigateToForm = { reminderId ->
+                        navController.navigate("form/${reminderId ?: ""}")
+                    }
+                )
+            }
+            composable(
+                route = "form/{reminderId}",
+                arguments = listOf(navArgument("reminderId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val reminderId = backStackEntry.arguments?.getString("reminderId")
+                    ?.toLongOrNull()
+                ReminderFormScreen(
+                    viewModel = viewModel,
+                    reminderId = reminderId,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+        }
+    }
+}
+```
+
+### 6.4 Create the form screen as a separate Composable
+
+`ReminderFormScreen.kt`:
+
+```kotlin
+@Composable
+fun ReminderFormScreen(
+    viewModel: RemindersViewModel,
+    reminderId: Long?,
+    onNavigateBack: () -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var dueDate by remember { mutableStateOf("") }
+    
+    // Load existing reminder if reminderId is provided
+    LaunchedEffect(reminderId) {
+        if (reminderId != null) {
+            val reminder = viewModel.getReminder(reminderId)
+            title = reminder?.title ?: ""
+            description = reminder?.description ?: ""
+            dueDate = reminder?.dueDate?.toString() ?: ""
+        }
+    }
+    
+    Column(modifier = Modifier.padding(16.dp)) {
+        Text(if (reminderId != null) "Edit Reminder" else "New Reminder", style = MaterialTheme.typography.headlineSmall)
+        
+        TextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
+        TextField(value = description, onValueChange = { description = it }, label = { Text("Description") })
+        TextField(value = dueDate, onValueChange = { dueDate = it }, label = { Text("Due Date (YYYY-MM-DD)") })
+        
+        Row {
+            Button(onClick = {
+                val parsedDate = dueDate.takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                if (reminderId != null) {
+                    viewModel.editReminder(reminderId, title, description, parsedDate)
+                } else {
+                    viewModel.addReminder(title, description, parsedDate)
+                }
+                onNavigateBack()
+            }) {
+                Text("Save")
+            }
+            Button(onClick = onNavigateBack) {
+                Text("Cancel")
+            }
+        }
+    }
+}
+```
+
+**C# analogy:** Like ASP.NET MVC routing where `/reminders/list` shows a list and `/reminders/edit/5` shows an edit form, or WPF's `Frame` navigation where each route is a separate `UserControl`.
+
+---
+
+## Feature 7: Settings Screen ⭐⭐ Intermediate
+
+**What it teaches:** DataStore (Kotlin's modern preferences), Flow-based configuration
+
+**C# equivalent:** `IConfiguration` + `appsettings.json`, or `ApplicationSettings`
+
+### 7.1 Add DataStore dependency
+
+`gradle/libs.versions.toml`:
+
+```toml
+[libraries]
+androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version = "1.0.0" }
+```
+
+`shared/build.gradle.kts`:
+
+```kotlin
+commonMain.dependencies {
+    // ...existing...
+    implementation("androidx.datastore:datastore-preferences:1.0.0")
+}
+```
+
+### 7.2 Create settings manager
+
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/data/SettingsManager.kt`:
+
+```kotlin
+class SettingsManager(private val context: Context) {
+    private val dataStore = context.createDataStore(name = "app_settings")
+    
+    companion object {
+        val DARK_MODE = booleanPreferencesKey("dark_mode")
+        val NOTIFICATION_ENABLED = booleanPreferencesKey("notifications_enabled")
+    }
+    
+    val darkModeFlow: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[DARK_MODE] ?: false }
+    
+    suspend fun setDarkMode(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[DARK_MODE] = enabled
+        }
+    }
+    
+    suspend fun setNotificationsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[NOTIFICATION_ENABLED] = enabled
+        }
+    }
+}
+```
+
+### 7.3 Use in ViewModel
+
+`RemindersViewModel.kt`:
+
+```kotlin
+class RemindersViewModel(
+    private val dao: ReminderDao,
+    private val settingsManager: SettingsManager
+) : ViewModel() {
+    val isDarkMode = settingsManager.darkModeFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+    
+    fun setDarkMode(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsManager.setDarkMode(enabled)
+        }
+    }
+}
+```
+
+**C# analogy:** Using `IConfiguration` to read settings from `appsettings.json` and `IOptionsMonitor<T>` for reactive updates, similar to how DataStore provides a reactive preferences API.
+
+---
+
+## Feature 8: Reminder Categories ⭐⭐ Intermediate
+
+**What it teaches:** Database relationships (foreign keys), Room JOIN queries, one-to-many modeling
+
+**C# equivalent:** EF Core navigation properties (`Reminder.Category`), `Include()` for eager loading
+
+### 8.1 Create Category entity
+
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/data/Category.kt`:
+
+```kotlin
+@Entity(tableName = "categories")
+data class Category(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val name: String
+)
+```
+
+### 8.2 Update Reminder entity to reference Category
+
+`Reminder.kt`:
+
+```kotlin
+@Entity(
+    tableName = "reminders",
+    foreignKeys = [
+        ForeignKey(
+            entity = Category::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.CASCADE  // Delete reminders if category is deleted
+        )
+    ]
+)
+data class Reminder(
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    val title: String,
+    val description: String = "",
+    val dueDate: LocalDate? = null,
+    val isDone: Boolean = false,
+    val priority: ReminderPriority = ReminderPriority.MEDIUM,
+    val categoryId: Long? = null  // NEW: Foreign key to Category
+)
+```
+
+### 8.3 Create a DAO for categories
+
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/data/CategoryDao.kt`:
+
+```kotlin
+@Dao
+interface CategoryDao {
+    @Insert
+    suspend fun insertCategory(category: Category)
+    
+    @Query("SELECT * FROM categories")
+    fun getAllCategories(): Flow<List<Category>>
+    
+    @Delete
+    suspend fun deleteCategory(category: Category)
+}
+```
+
+### 8.4 Add JOIN query to get reminders with their categories
+
+`ReminderDao.kt`:
+
+```kotlin
+@Dao
+interface ReminderDao {
+    // NEW: Data class for the JOIN result
+    data class ReminderWithCategory(
+        @Embedded val reminder: Reminder,
+        @Relation(
+            parentColumn = "categoryId",
+            entityColumn = "id"
+        )
+        val category: Category?
+    )
+    
+    @Transaction
+    @Query("SELECT * FROM reminders LEFT JOIN categories ON reminders.categoryId = categories.id ORDER BY reminders.id DESC")
+    fun getRemindersWithCategories(): Flow<List<ReminderWithCategory>>
+}
+```
+
+### 8.5 Update database version
+
+`ReminderDatabase.kt`:
+
+```kotlin
+@Database(
+    entities = [Reminder::class, Category::class],  // NEW: Add Category
+    version = 3,  // Bump version
+    exportSchema = false
+)
+@TypeConverters(Converters::class)
+abstract class ReminderDatabase : RoomDatabase() {
+    abstract fun reminderDao(): ReminderDao
+    abstract fun categoryDao(): CategoryDao  // NEW
+}
+```
+
+### 8.6 Update MainActivity
+
+`MainActivity.kt`:
+
+```kotlin
+val database = Room.databaseBuilder(
+    // ...existing...
+)
+    .fallbackToDestructiveMigration(dropAllTables = true)  // Still destructive for learning
+    .build()
+```
+
+**C# analogy:** EF Core one-to-many relationship with `DbSet<Category>`, `DbSet<Reminder>`, navigation properties, and `.Include(r => r.Category)` for eager loading in queries.
+
+---
+
+## Feature 9: Recurring Reminders ⭐⭐ Intermediate
+
+**What it teaches:** Date arithmetic with `kotlinx-datetime`, enum-based recurrence logic
+
+**C# equivalent:** `TimeSpan`, `DateOnly.AddDays()`, or a `RecurrencePattern` enum
+
+### 9.1 Add recurrence enum and field to Reminder
+
+`Reminder.kt`:
+
+```kotlin
+enum class RecurrencePattern {
+    NONE, DAILY, WEEKLY, MONTHLY, YEARLY
+}
+
+@Entity(tableName = "reminders")
+data class Reminder(
+    // ...existing fields...
+    val recurrence: RecurrencePattern = RecurrencePattern.NONE  // NEW
+)
+```
+
+### 9.2 Add function to calculate next occurrence
+
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/data/ReminderExtensions.kt`:
+
+```kotlin
+fun Reminder.getNextOccurrence(): LocalDate? {
+    if (dueDate == null || recurrence == RecurrencePattern.NONE) return null
+    
+    return when (recurrence) {
+        RecurrencePattern.DAILY -> dueDate.plus(DatePeriod(days = 1))
+        RecurrencePattern.WEEKLY -> dueDate.plus(DatePeriod(days = 7))
+        RecurrencePattern.MONTHLY -> dueDate.plus(DatePeriod(months = 1))
+        RecurrencePattern.YEARLY -> dueDate.plus(DatePeriod(years = 1))
+        RecurrencePattern.NONE -> null
+    }
+}
+```
+
+### 9.3 Auto-create next occurrence when marked done
+
+`RemindersViewModel.kt`:
+
+```kotlin
+fun toggleDone(reminder: Reminder) {
+    viewModelScope.launch {
+        if (!reminder.isDone && reminder.recurrence != RecurrencePattern.NONE) {
+            // Create a new reminder for next occurrence
+            val nextDate = reminder.getNextOccurrence()
+            if (nextDate != null) {
+                dao.insertReminder(
+                    reminder.copy(
+                        id = 0,  // Generate new ID
+                        dueDate = nextDate,
+                        isDone = false
+                    )
+                )
+            }
+        }
+        
+        // Mark this one as done
+        dao.updateReminder(reminder.copy(isDone = !reminder.isDone))
+    }
+}
+```
+
+**C# analogy:** Using `DateOnly.AddMonths()`, `TimeSpan`, or a library like `NodaTime` for date arithmetic, similar to calculating recurring event dates in a calendar app.
+
+---
+
+## Feature 10: Notifications on Due Date ⭐⭐⭐ Advanced
+
+**What it teaches:** Android WorkManager (background tasks), triggering work at specific times, Android permissions
+
+**C# equivalent:** Windows Task Scheduler, background services, or `BackgroundTaskBuilder` in UWP
+
+### 10.1 Add WorkManager dependency
+
+`gradle/libs.versions.toml`:
+
+```toml
+[libraries]
+androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version = "2.8.1" }
+```
+
+`shared/build.gradle.kts`:
+
+```kotlin
+androidMain.dependencies {
+    implementation("androidx.work:work-runtime-ktx:2.8.1")
+}
+```
+
+### 10.2 Create a notification Worker
+
+`androidApp/src/main/kotlin/com/example/myfirstkmp/ReminderNotificationWorker.kt`:
+
+```kotlin
+class ReminderNotificationWorker(
+    context: Context,
+    params: WorkerParameters
+) : CoroutineWorker(context, params) {
+    
+    override suspend fun doWork(): Result {
+        val reminderId = inputData.getLong("reminderId", -1L)
+        val reminderTitle = inputData.getString("title") ?: "Reminder"
+        
+        // Create and show notification
+        val notification = NotificationCompat.Builder(applicationContext, "REMINDER_CHANNEL")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Reminder: $reminderTitle")
+            .setContentText("This reminder is due today!")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        
+        with(NotificationManagerCompat.from(applicationContext)) {
+            notify(reminderId.toInt(), notification)
+        }
+        
+        return Result.success()
+    }
+}
+```
+
+### 10.3 Create notification channel (required for Android 8+)
+
+In `MainActivity.kt`:
+
+```kotlin
+private fun createNotificationChannel() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(
+            "REMINDER_CHANNEL",
+            "Reminders",
+            NotificationManager.IMPORTANCE_HIGH
+        )
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.createNotificationChannel(channel)
+    }
+}
+```
+
+### 10.4 Schedule notifications when reminder is added
+
+`RemindersViewModel.kt`:
+
+```kotlin
+fun scheduleNotification(reminder: Reminder, context: Context) {
+    if (reminder.dueDate == null) return
+    
+    val dueDateTime = reminder.dueDate.atTime(9, 0, 0)  // Notify at 9 AM
+    val delayMillis = (dueDateTime.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+            - Clock.System.now().toEpochMilliseconds())
+    
+    val notificationWork = OneTimeWorkRequestBuilder<ReminderNotificationWorker>()
+        .setInitialDelay(maxOf(0, delayMillis), TimeUnit.MILLISECONDS)
+        .setInputData(workDataOf(
+            "reminderId" to reminder.id,
+            "title" to reminder.title
+        ))
+        .build()
+    
+    WorkManager.getInstance(context).enqueueUniqueWork(
+        "reminder_${reminder.id}",
+        ExistingWorkPolicy.KEEP,
+        notificationWork
+    )
+}
+```
+
+### 10.5 Add permissions to AndroidManifest.xml
+
+`androidApp/src/main/AndroidManifest.xml`:
+
+```xml
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+```
+
+**C# analogy:** Scheduling background tasks with `BackgroundTaskBuilder` in UWP, or using Windows `TaskScheduler`, with notifications sent via the notification service.
+
+---
+
+## Feature 11: Undo/Redo ⭐⭐⭐ Advanced
+
+**What it teaches:** Command pattern, state machines, stack-based history
+
+**C# equivalent:** Implementing `ICommand` pattern, using `Stack<T>` for undo history
+
+### 11.1 Create a command interface
+
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/UndoRedo.kt`:
+
+```kotlin
+sealed class ReminderCommand {
+    data class AddReminder(val reminder: Reminder) : ReminderCommand()
+    data class DeleteReminder(val reminder: Reminder) : ReminderCommand()
+    data class UpdateReminder(val oldReminder: Reminder, val newReminder: Reminder) : ReminderCommand()
+}
+
+class UndoRedoManager {
+    private val undoStack = LinkedList<ReminderCommand>()
+    private val redoStack = LinkedList<ReminderCommand>()
+    
+    fun execute(command: ReminderCommand) {
+        undoStack.push(command)
+        redoStack.clear()  // Clear redo when new action is taken
+    }
+    
+    fun undo(): ReminderCommand? = undoStack.pollFirst().also { 
+        if (it != null) redoStack.push(it) 
+    }
+    
+    fun redo(): ReminderCommand? = redoStack.pollFirst().also { 
+        if (it != null) undoStack.push(it) 
+    }
+    
+    fun canUndo() = undoStack.isNotEmpty()
+    fun canRedo() = redoStack.isNotEmpty()
+}
+```
+
+### 11.2 Integrate into ViewModel
+
+`RemindersViewModel.kt`:
+
+```kotlin
+class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
+    private val undoRedoManager = UndoRedoManager()
+    
+    val canUndo = remember { mutableStateOf(false) }
+    val canRedo = remember { mutableStateOf(false) }
+    
+    fun addReminderWithUndo(title: String, description: String, dueDate: LocalDate?) {
+        if (title.isBlank()) return
+        
+        val reminder = Reminder(title = title, description = description, dueDate = dueDate)
+        undoRedoManager.execute(ReminderCommand.AddReminder(reminder))
+        
+        viewModelScope.launch {
+            dao.insertReminder(reminder)
+        }
+        updateUndoRedoState()
+    }
+    
+    fun undo() {
+        val command = undoRedoManager.undo() ?: return
+        
+        viewModelScope.launch {
+            when (command) {
+                is ReminderCommand.AddReminder -> dao.deleteReminder(command.reminder)
+                is ReminderCommand.DeleteReminder -> dao.insertReminder(command.reminder)
+                is ReminderCommand.UpdateReminder -> dao.updateReminder(command.oldReminder)
+            }
+            updateUndoRedoState()
+        }
+    }
+    
+    fun redo() {
+        val command = undoRedoManager.redo() ?: return
+        
+        viewModelScope.launch {
+            when (command) {
+                is ReminderCommand.AddReminder -> dao.insertReminder(command.reminder)
+                is ReminderCommand.DeleteReminder -> dao.deleteReminder(command.reminder)
+                is ReminderCommand.UpdateReminder -> dao.updateReminder(command.newReminder)
+            }
+            updateUndoRedoState()
+        }
+    }
+    
+    private fun updateUndoRedoState() {
+        canUndo.value = undoRedoManager.canUndo()
+        canRedo.value = undoRedoManager.canRedo()
+    }
+}
+```
+
+### 11.3 Add undo/redo buttons to UI
+
+In `App.kt`:
+
+```kotlin
+Row {
+    Button(
+        onClick = { viewModel.undo() },
+        enabled = canUndo
+    ) {
+        Text("↶ Undo")
+    }
+    Button(
+        onClick = { viewModel.redo() },
+        enabled = canRedo
+    ) {
+        Text("↷ Redo")
+    }
+}
+```
+
+**C# analogy:** Implementing the Command pattern with `ICommand`, using `Stack<T>` to track undo/redo history, similar to undo stacks in text editors like VS Code.
+
+---
+
+## Feature 12: Swipe-to-Delete Gesture ⭐⭐⭐ Advanced
+
+**What it teaches:** Compose gesture detection, animations, dismissal with visual feedback
+
+**C# equivalent:** Gesture handling in UWP/MAUI, SwipeView animations
+
+### 12.1 Create a swipeable reminder item
+
+`shared/src/commonMain/kotlin/com/example/myfirstkmp/SwipeableReminderItem.kt`:
+
+```kotlin
+@Composable
+fun SwipeableReminderItem(
+    reminder: Reminder,
+    onDelete: () -> Unit,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    var offsetX by remember { mutableStateOf(0f) }
+    val animatedOffset = animateFloatAsState(targetValue = offsetX)
+    
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { change, dragAmount ->
+                        change.consume()
+                        offsetX = (offsetX + dragAmount).coerceIn(-200f, 0f)
+                    },
+                    onDragEnd = {
+                        if (offsetX < -100f) {  // Swiped far enough
+                            onDelete()
+                            offsetX = 0f
+                        } else {
+                            offsetX = 0f
+                        }
+                    }
+                )
+            }
+    ) {
+        // Delete action behind the item
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(80.dp)
+                .background(Color.Red),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            Text("Delete", color = Color.White, modifier = Modifier.padding(16.dp))
+        }
+        
+        // The actual reminder item
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(animatedOffset.value.toInt(), 0) }
+                .background(MaterialTheme.colorScheme.surface)
+        ) {
+            content()
+        }
+    }
+}
+```
+
+### 12.2 Use in the list
+
+In `App.kt`, replace list item Row with:
+
+```kotlin
+LazyColumn {
+    items(reminders, key = { it.id }) { reminder ->
+        SwipeableReminderItem(
+            reminder = reminder,
+            onDelete = { viewModel.deleteReminder(reminder) },
+            onToggle = { viewModel.toggleDone(reminder) }
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = reminder.isDone,
+                    onCheckedChange = { viewModel.toggleDone(reminder) }
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(reminder.title)
+                    if (reminder.description.isNotEmpty()) {
+                        Text(reminder.description, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                TextButton(onClick = { viewModel.deleteReminder(reminder) }) {
+                    Text("Delete")
+                }
+            }
+        }
+    }
+}
+```
+
+**C# analogy:** Using `ManipulationDelta` events in UWP, or Xamarin's `SwipeView` with gesture animations, detecting swipe gestures and animating content off-screen.
+
+---
+
+## Feature Implementation Path (Recommended Order)
+
+**Week 1 (Easy wins):**
+- ✅ Feature 1: Edit Reminder (30 min)
+- ✅ Feature 2: Priority Levels (20 min)
+- ✅ Feature 3: Export to CSV (25 min)
+
+**Week 2 (Intermediate):**
+- ⭐ Feature 4: Search/Filter (40 min) — teaches reactive Flow patterns
+- ⭐ Feature 5: Dark Theme (35 min) — teaches theming
+- ⭐ Feature 6: Navigation (60 min) — teaches route-based navigation
+
+**Week 3+ (Advanced):**
+- 🚀 Feature 7: Settings (45 min)
+- 🚀 Feature 8: Categories (50 min) — teaches DB relationships
+- 🚀 Feature 9: Recurring (45 min)
+- 🚀 Feature 10: Notifications (90 min) — teaches WorkManager
+- 🚀 Feature 11: Undo/Redo (75 min)
+- 🚀 Feature 12: Swipe Gesture (60 min)
+
+---
+
+## Key Takeaways
+
+Each feature teaches a critical Kotlin/KMP skill:
+
+1. **Edit** → State restoration, form reuse
+2. **Priority** → Enums in Room, sorting
+3. **Export** → File I/O, sequences
+4. **Search** → Reactive filtering with Flow
+5. **Dark theme** → Material3 theming
+6. **Navigation** → Multi-screen apps with sealed routes
+7. **Settings** → DataStore, reactive preferences
+8. **Categories** → Database relationships & JOINs
+9. **Recurring** → Date arithmetic
+10. **Notifications** → Background work (WorkManager)
+11. **Undo/Redo** → Command pattern, state machines
+12. **Swipe gesture** → Compose gestures & animations
+
+Pick **one feature** and **build it completely end-to-end** before moving to the next. Each teaches something new, and you'll have a much richer app by the end!
+
+---
+
+**Happy building!** 🚀
+
 
