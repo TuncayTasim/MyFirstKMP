@@ -11,9 +11,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
-class RemindersViewModel(reminderDatabase: ReminderDatabase) : ViewModel() {
+class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
 
-    private val dao = reminderDatabase.reminderDao()
     private val _reminders = dao.getAllReminders()
 
     // Converts the "cold" Flow from the DAO into a "hot" StateFlow that always
