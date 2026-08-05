@@ -14,6 +14,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import kotlinx.datetime.LocalDate
 
 @Composable
 fun AddReminderScreen(
@@ -24,9 +25,8 @@ fun AddReminderScreen(
     onTitleChange: (String) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onDueDateTextChange: (String) -> Unit,
-    onAddReminder: () -> Unit
+    onAddReminder: (title: String, description: String, dueDate: LocalDate?) -> Unit
 ) {
-    MaterialTheme {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             TextField(
                 value = newTitle,
@@ -54,7 +54,11 @@ fun AddReminderScreen(
             )
             Button(
                 onClick = {
-                    onAddReminder()
+                    val parsedDate =
+                        newDueDateText.trim().takeIf { it.isNotEmpty() }?.let { text ->
+                            runCatching { LocalDate.parse(text) }.getOrNull()
+                        }
+                    onAddReminder(newTitle, newDescription, parsedDate)
                     navController.popBackStack()  // Go back to home
                 },
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
@@ -62,7 +66,6 @@ fun AddReminderScreen(
                 Text("Add Reminder")
             }
         }
-    }
 }
 
 // ---- Live preview, with fake in-memory data — no database, no emulator needed ----
@@ -78,6 +81,6 @@ private fun AddReminderScreenPreview() {
         onTitleChange = {},
         onDescriptionChange = {},
         onDueDateTextChange = {},
-        onAddReminder = {}
+        onAddReminder = { _, _, _ -> }
     )
 }

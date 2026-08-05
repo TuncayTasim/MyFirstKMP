@@ -7,10 +7,11 @@ import com.example.myfirstkmp.data.ReminderDatabase
 
 fun getDatabaseBuilder(context: Context): RoomDatabase.Builder<ReminderDatabase> {
     val appContext = context.applicationContext
-    val dbPath = appContext.getDatabasePath("remninder_database.db")
+    val dbPath = appContext.getDatabasePath("reminder_database.db")
     return Room.databaseBuilder(
         appContext,
         ReminderDatabase::class.java,
         dbPath.path
     )
+        .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
 }

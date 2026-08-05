@@ -32,7 +32,6 @@ fun HomeScreen(
     onToggle: (Reminder) -> Unit,
     onDelete: (Reminder) -> Unit,
 ) {
-    MaterialTheme {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -76,7 +75,6 @@ fun HomeScreen(
                 Text("+")
             }
         }
-    }
 }
 
 // ---- Live preview, with fake in-memory data — no database, no emulator needed ----
