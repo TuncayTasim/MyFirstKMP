@@ -6,12 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.example.myfirstkmp.data.ReminderDao
+import com.example.myfirstkmp.data.ReminderDatabase
 import kotlinx.datetime.LocalDate
 
 @Composable
-fun App(reminderDao: ReminderDao) {
-    val viewModel = remember { RemindersViewModel(reminderDao) }
+fun App(database: ReminderDatabase) {
+    val viewModel = remember { RemindersViewModel(database) }
     val reminders by viewModel.reminders.collectAsState()
 
     var newTitle by remember { mutableStateOf("") }

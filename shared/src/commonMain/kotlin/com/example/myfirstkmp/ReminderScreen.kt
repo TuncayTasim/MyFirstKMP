@@ -11,8 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,17 +59,13 @@ fun ReminderScreen(
                 modifier = Modifier.fillMaxWidth().padding(8.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large
             )
-                TextField(
-                    value = newDueDateText,
-                    onValueChange = onDueDateTextChange,
-                    label = { Text("Due date (YYYY-MM-DD)") },
-                    modifier = Modifier.fillMaxWidth().padding(8.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
-                    shape = MaterialTheme.shapes.large
-                )
-
-            Button(onClick = onAddClick, modifier = Modifier.align(Alignment.CenterHorizontally)){
-                Text("Add")
-            }
+            TextField(
+                value = newDueDateText,
+                onValueChange = onDueDateTextChange,
+                label = { Text("Due date (YYYY-MM-DD)") },
+                modifier = Modifier.fillMaxWidth().padding(8.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
+                shape = MaterialTheme.shapes.large
+            )
 
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -98,6 +95,14 @@ fun ReminderScreen(
                     }
                 }
             }
+
+            FloatingActionButton(
+                    onClick = onAddClick,
+            shape = CircleShape,
+            modifier = Modifier.align(Alignment.End).padding(vertical = 16.dp)
+            ) {
+            Text("+")
+        }
         }
     }
 }
