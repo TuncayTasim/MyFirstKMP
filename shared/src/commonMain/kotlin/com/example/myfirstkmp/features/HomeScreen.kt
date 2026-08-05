@@ -1,6 +1,5 @@
-package com.example.myfirstkmp
+package com.example.myfirstkmp.features
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,24 +16,19 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
 import com.example.myfirstkmp.data.Reminder
 
 @Composable
-fun ReminderScreen(
+fun HomeScreen(
     reminders: List<Reminder>,
-    newTitle: String,
-    newDescription: String,
-    newDueDateText: String,
-    onTitleChange: (String) -> Unit,
-    onDescriptionChange: (String) -> Unit,
-    onDueDateTextChange: (String) -> Unit,
-    onAddClick: () -> Unit,
+    navController: NavController,
     onToggle: (Reminder) -> Unit,
     onDelete: (Reminder) -> Unit,
 ) {
@@ -45,28 +39,6 @@ fun ReminderScreen(
                 .safeContentPadding()
                 .padding(32.dp)
         ) {
-            TextField(
-                value = newTitle,
-                onValueChange = onTitleChange,
-                label = { Text("New reminder") },
-                modifier = Modifier.fillMaxWidth().padding(8.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
-                shape = MaterialTheme.shapes.large,
-            )
-            TextField(
-                value = newDescription,
-                onValueChange = onDescriptionChange,
-                label = { Text("Description") },
-                modifier = Modifier.fillMaxWidth().padding(8.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
-                shape = MaterialTheme.shapes.large
-            )
-            TextField(
-                value = newDueDateText,
-                onValueChange = onDueDateTextChange,
-                label = { Text("Due date (YYYY-MM-DD)") },
-                modifier = Modifier.fillMaxWidth().padding(8.dp).border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
-                shape = MaterialTheme.shapes.large
-            )
-
 
             Spacer(modifier = Modifier.height(32.dp))
 
@@ -97,12 +69,12 @@ fun ReminderScreen(
             }
 
             FloatingActionButton(
-                    onClick = onAddClick,
-            shape = CircleShape,
-            modifier = Modifier.align(Alignment.End).padding(vertical = 16.dp)
+                onClick = { navController.navigate("addReminder") },
+                shape = CircleShape,
+                modifier = Modifier.align(Alignment.End).padding(vertical = 16.dp)
             ) {
-            Text("+")
-        }
+                Text("+")
+            }
         }
     }
 }
@@ -110,20 +82,15 @@ fun ReminderScreen(
 // ---- Live preview, with fake in-memory data — no database, no emulator needed ----
 @Preview
 @Composable
-private fun ReminderScreenPreview() {
-    ReminderScreen(
+private fun HomeScreenPreview() {
+    val navController = rememberNavController()
+    HomeScreen(
         reminders = listOf(
             Reminder(id = 1, title = "Buy milk", description = "2% please", isDone = false),
             Reminder(id = 2, title = "Pay rent", description = "", isDone = true),
         ),
-        newTitle = "",
-        newDescription = "",
-        newDueDateText = "",
-        onTitleChange = {},
-        onDescriptionChange = {},
-        onDueDateTextChange = {},
-        onAddClick = {},
+        navController = navController,
         onToggle = {},
-        onDelete = {},
+        onDelete = {}
     )
 }
