@@ -17,6 +17,7 @@ import com.example.myfirstkmp.ViewModels.AddReminderViewModel
 import com.example.myfirstkmp.ViewModels.RemindersViewModel
 import com.example.myfirstkmp.ViewModels.UpdateReminderViewModel
 import com.example.myfirstkmp.data.ReminderDatabase
+import com.example.myfirstkmp.data.enums.ReminderPriority
 import com.example.myfirstkmp.features.AddReminderScreen
 import com.example.myfirstkmp.features.HomeScreen
 import com.example.myfirstkmp.features.UpdateReminderScreen
@@ -45,17 +46,20 @@ fun App(database: ReminderDatabase) {
                 var newTitle by remember { mutableStateOf("") }
                 var newDescription by remember { mutableStateOf("") }
                 var newDueDateText by remember { mutableStateOf("") }
+                var newPriority by remember { mutableStateOf(ReminderPriority.LOW) }
 
                 AddReminderScreen(
                     navController = navController,
                     newTitle = newTitle,
                     newDescription = newDescription,
                     newDueDateText = newDueDateText,
+                    newPriority = newPriority,
                     onTitleChange = { newTitle = it },
                     onDescriptionChange = { newDescription = it },
                     onDueDateTextChange = { newDueDateText = it },
-                    onAddReminder = { title, description, dueDate ->
-                        addReminderViewModel.addReminder(title, description, dueDate)
+                    onPriorityChange = { newPriority = it },
+                    onAddReminder = { title, description, dueDate, priority ->
+                        addReminderViewModel.addReminder(title, description, dueDate, priority)
                     }
                 )
             }
@@ -68,6 +72,7 @@ fun App(database: ReminderDatabase) {
                 var newTitle by remember { mutableStateOf("") }
                 var newDescription by remember { mutableStateOf("") }
                 var newDueDateText by remember { mutableStateOf("") }
+                var newPriority by remember { mutableStateOf(ReminderPriority.LOW) }
 
                 LaunchedEffect(id) {
                     val reminder = updateReminderViewModel.loadReminder(id)
@@ -75,6 +80,7 @@ fun App(database: ReminderDatabase) {
                         newTitle = it.title
                         newDescription = it.description
                         newDueDateText = it.dueDate?.toString() ?: ""
+                        newPriority = it.priority
                     }
                 }
 
@@ -84,11 +90,13 @@ fun App(database: ReminderDatabase) {
                     newTitle = newTitle,
                     newDescription = newDescription,
                     newDueDateText = newDueDateText,
+                    newPriority = newPriority,
                     onTitleChange = { newTitle = it },
                     onDescriptionChange = { newDescription = it },
                     onDueDateTextChange = { newDueDateText = it },
-                    onUpdateReminder = { id, title, description, dueDate ->
-                        updateReminderViewModel.updateReminder(id, title, description, dueDate)
+                    onPriorityChange = { newPriority = it },
+                    onUpdateReminder = { id, title, description, dueDate, priority ->
+                        updateReminderViewModel.updateReminder(id, title, description, dueDate, priority)
                     }
                 )
             }

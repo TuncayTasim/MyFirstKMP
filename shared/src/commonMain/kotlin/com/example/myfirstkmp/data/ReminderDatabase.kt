@@ -6,9 +6,10 @@ import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.room.TypeConverters
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.example.myfirstkmp.data.models.Reminder
 import kotlinx.coroutines.Dispatchers
 
-@Database(entities = [Reminder::class], version = 2, exportSchema = true)
+@Database(entities = [Reminder::class], version = 3, exportSchema = true)
 @ConstructedBy(ReminderDatabaseConstructor::class)
 @TypeConverters(Converters::class)
 abstract class ReminderDatabase : RoomDatabase() {
