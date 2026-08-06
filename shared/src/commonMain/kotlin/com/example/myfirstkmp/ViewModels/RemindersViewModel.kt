@@ -2,7 +2,7 @@ package com.example.myfirstkmp.ViewModels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.myfirstkmp.data.Reminder
+import com.example.myfirstkmp.data.models.Reminder
 import com.example.myfirstkmp.data.ReminderDao
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

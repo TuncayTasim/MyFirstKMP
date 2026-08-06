@@ -3,6 +3,7 @@ package com.example.myfirstkmp
 import android.content.Context
 import androidx.room.RoomDatabase
 import androidx.room.Room
+import com.example.myfirstkmp.data.migrations.MIGRATION_2
 import com.example.myfirstkmp.data.ReminderDatabase
 
 fun getDatabaseBuilder(context: Context): RoomDatabase.Builder<ReminderDatabase> {
@@ -14,4 +15,5 @@ fun getDatabaseBuilder(context: Context): RoomDatabase.Builder<ReminderDatabase>
         dbPath.path
     )
         .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
+        .addMigrations(MIGRATION_2)
 }

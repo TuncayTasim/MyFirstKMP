@@ -1,5 +1,6 @@
 package com.example.myfirstkmp.features
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import com.example.myfirstkmp.data.Reminder
+import com.example.myfirstkmp.data.models.Reminder
 
 @Composable
 fun HomeScreen(
@@ -36,16 +37,19 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .safeContentPadding()
-                .padding(32.dp)
+                .padding(16.dp)
         ) {
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             LazyColumn {
                 items(reminders, key = { it.id }) { reminder ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(vertical = 12.dp)
+                            .border(2.dp, MaterialTheme.colorScheme.primary, shape = CircleShape)
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(
                             checked = reminder.isDone,
@@ -56,15 +60,20 @@ fun HomeScreen(
                             if (reminder.description.isNotBlank()) {
                                 Text(reminder.description, style = MaterialTheme.typography.bodySmall)
                             }
+                            Text("Priority: "+ reminder.priority.name, style = MaterialTheme.typography.bodySmall)
                             reminder.dueDate?.let { date ->
                                 Text("Due: $date", style = MaterialTheme.typography.bodySmall)
                             }
                         }
 
-                        TextButton(onClick = { navController.navigate("updateReminder/${reminder.id}") }) {
+                        TextButton(onClick = { navController.navigate("updateReminder/${reminder.id}") }, modifier = Modifier
+                            .padding(4.dp)
+                            .border(1.dp, MaterialTheme.colorScheme.primary, shape = CircleShape)) {
                             Text("Update")
                         }
-                        TextButton(onClick = { onDelete(reminder) }) {
+                        TextButton(onClick = { onDelete(reminder) }, modifier = Modifier
+                            .padding(4.dp)
+                            .border(1.dp, MaterialTheme.colorScheme.primary, shape = CircleShape)){
                             Text("Delete")
                         }
                     }
