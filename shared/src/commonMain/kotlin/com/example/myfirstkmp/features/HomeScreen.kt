@@ -60,6 +60,10 @@ fun HomeScreen(
                                 Text("Due: $date", style = MaterialTheme.typography.bodySmall)
                             }
                         }
+
+                        TextButton(onClick = { navController.navigate("updateReminder/${reminder.id}") }) {
+                            Text("Update")
+                        }
                         TextButton(onClick = { onDelete(reminder) }) {
                             Text("Delete")
                         }
