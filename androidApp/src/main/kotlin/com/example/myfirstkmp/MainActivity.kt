@@ -21,10 +21,3 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
-@Preview
-@Composable
-fun AppActivityPreview() {
-    val database = getReminderDatabase(getDatabaseBuilder(LocalContext.current))
-    App(database)
-}
