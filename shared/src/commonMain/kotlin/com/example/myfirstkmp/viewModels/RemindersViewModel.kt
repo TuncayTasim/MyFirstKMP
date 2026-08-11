@@ -1,4 +1,4 @@
-package com.example.myfirstkmp.ViewModels
+package com.example.myfirstkmp.viewModels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

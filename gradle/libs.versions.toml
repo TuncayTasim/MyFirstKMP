@@ -15,6 +15,7 @@ junit = "4.13.2"
 kotlin = "2.4.10"
 material3 = "1.11.0-alpha07"
 
+materialIconsExtended = "1.7.3"
 navigationCompose = "2.9.2"
 
 room = "2.8.4"
@@ -50,6 +51,7 @@ androidx-room-runtime = {module = "androidx.room:room-runtime", version.ref = "r
 androidx-room-compiler = {module = "androidx.room:room-compiler", version.ref = "room" }
 androidx-room-sqlite-wrapper = {module = "androidx.room:room-sqlite-wrapper", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "roomKtx" }
+material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "materialIconsExtended" }
 navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 
 [plugins]

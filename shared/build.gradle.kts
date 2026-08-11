@@ -55,6 +55,8 @@ kotlin {
             implementation(libs.androidx.sqlite.bundled)
 
             implementation(libs.navigation.compose)
+
+            implementation(libs.material.icons.extended)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
