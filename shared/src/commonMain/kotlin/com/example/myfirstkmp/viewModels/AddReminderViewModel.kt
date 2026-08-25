@@ -26,6 +26,9 @@ class AddReminderViewModel(private val dao: ReminderDao) : ViewModel() {
     private val _priority = MutableStateFlow(ReminderPriority.LOW)
     val priority: StateFlow<ReminderPriority> = _priority.asStateFlow()
 
+    private val _category = MutableStateFlow<Long?>(null)
+    val category: StateFlow<Long?> = _category.asStateFlow()
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
@@ -48,6 +51,10 @@ class AddReminderViewModel(private val dao: ReminderDao) : ViewModel() {
         _priority.value = newPriority
     }
 
+    fun onCategoryChange(newCategory: Long?){
+        _category.value = newCategory
+    }
+
     fun addReminder() {
         if (_title.value.isBlank()) return
         viewModelScope.launch {
@@ -62,7 +69,8 @@ class AddReminderViewModel(private val dao: ReminderDao) : ViewModel() {
                         title = _title.value,
                         description = _description.value,
                         dueDate = parsedDate,
-                        priority = _priority.value
+                        priority = _priority.value,
+                        categoryId = _category.value
                     )
                 )
 
@@ -71,6 +79,7 @@ class AddReminderViewModel(private val dao: ReminderDao) : ViewModel() {
                 _description.value = ""
                 _dueDateText.value = ""
                 _priority.value = ReminderPriority.LOW
+                _category.value = null
                 _addReminderSuccess.value = true
             } finally {
                 _isLoading.value = false
