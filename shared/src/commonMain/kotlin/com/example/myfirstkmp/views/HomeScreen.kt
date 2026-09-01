@@ -1,7 +1,8 @@
 package com.example.myfirstkmp.views
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
@@ -27,12 +28,20 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.stringResource
 import androidx.navigation.NavController
 import com.example.myfirstkmp.helpers.EnumConverter
 import com.example.myfirstkmp.viewModels.RemindersViewModel
+import myfirstkmp.shared.generated.resources.Res
+import myfirstkmp.shared.generated.resources.home_page_title
+import myfirstkmp.shared.generated.resources.search_reminders
+import myfirstkmp.shared.generated.resources.light_mode_icon
+import myfirstkmp.shared.generated.resources.dark_mode_icon
+import myfirstkmp.shared.generated.resources.clear_search
+import myfirstkmp.shared.generated.resources.update
+import myfirstkmp.shared.generated.resources.delete
+import myfirstkmp.shared.generated.resources.add_button
+import com.example.myfirstkmp.views.theme.AppDimensions
 
 @Composable
 fun HomeScreen(
@@ -43,41 +52,38 @@ fun HomeScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
 
-    Scaffold { paddingValues ->
+    Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(text = stringResource(Res.string.home_page_title)) },
+                actions = {
+                    Box(modifier = Modifier.clickable { viewModel.toggleDarkMode() }.padding(AppDimensions.paddingLarge)) {
+                        Text(if (isDarkMode) stringResource(Res.string.light_mode_icon) else stringResource(Res.string.dark_mode_icon))
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = paddingValues.calculateTopPadding())
         ) {
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("Reminders")
-                Button(onClick = { viewModel.toggleDarkMode() }) {
-                    Text(if (isDarkMode) "☀️" else "🌙")
-                }
-            }
-
-
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(AppDimensions.spacerHeight))
 
             TextField(
                 value = searchQuery,
                 onValueChange = { newQuery ->
                     viewModel.updateSearchQuery(newQuery)
                 },
-                label = { Text("Search reminders...") },
-                modifier = Modifier.fillMaxWidth(),
+                label = { Text(text = stringResource(Res.string.search_reminders)) },
+                modifier = Modifier.padding(AppDimensions.paddingSmall).fillMaxWidth(),
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = {
                             viewModel.updateSearchQuery("")
                         }) {
-                            Text("✕")
+                            Text(stringResource(Res.string.clear_search))
                         }
                     }
                 }
@@ -86,10 +92,10 @@ fun HomeScreen(
             LazyColumn {
                 items(reminders, key = { it.id }) { reminder ->
                     Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .padding(vertical = 12.dp)
-                            .border(2.dp, MaterialTheme.colorScheme.primary, shape = CircleShape)
-                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(AppDimensions.paddingSmall).fillMaxWidth()
+                            .padding(vertical = AppDimensions.paddingMedium)
+                            .border(AppDimensions.borderMedium, MaterialTheme.colorScheme.primary, shape = CircleShape)
+                            .padding(horizontal = AppDimensions.paddingExtraSmall, vertical = AppDimensions.paddingSmall),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(
@@ -105,7 +111,7 @@ fun HomeScreen(
                                 )
                             }
                             Text(
-                                "Priority: " + reminder.priority.name,
+                                "Priority: ${EnumConverter.getReminderPriority(reminder.priorityId)}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                             reminder.dueDate?.let { date ->
@@ -120,27 +126,27 @@ fun HomeScreen(
                         TextButton(
                             onClick = { navController.navigate("updateReminder/${reminder.id}") },
                             modifier = Modifier
-                                .size(70.dp)
-                                .padding(4.dp)
+                                .size(AppDimensions.buttonSize)
+                                .padding(AppDimensions.paddingExtraSmall)
                                 .border(
-                                    1.dp,
+                                    AppDimensions.borderThin,
                                     MaterialTheme.colorScheme.primary,
                                     shape = CircleShape
                                 )
                         ) {
-                            Text("Update", fontSize = 10.sp)
+                            Text(stringResource(Res.string.update), fontSize = AppDimensions.fontSizeSmall)
                         }
                         TextButton(
                             onClick = { viewModel.deleteReminder(reminder) }, modifier = Modifier
-                                .size(70.dp)
-                                .padding(4.dp)
+                                .size(AppDimensions.buttonSize)
+                                .padding(AppDimensions.paddingExtraSmall)
                                 .border(
-                                    1.dp,
+                                    AppDimensions.borderThin,
                                     MaterialTheme.colorScheme.primary,
                                     shape = CircleShape
                                 )
                         ) {
-                            Text("Delete", fontSize = 10.sp)
+                            Text(stringResource(Res.string.delete), fontSize = AppDimensions.fontSizeSmall)
                         }
                     }
                 }
@@ -149,15 +155,10 @@ fun HomeScreen(
             FloatingActionButton(
                 onClick = { navController.navigate("addReminder") },
                 shape = CircleShape,
-                modifier = Modifier.align(Alignment.End).padding(vertical = 16.dp)
+                modifier = Modifier.padding(AppDimensions.paddingSmall).align(Alignment.End)
             ) {
-                Text("+")
+                Text(stringResource(Res.string.add_button))
             }
         }
     }
-}
-
-@Preview
-@Composable
-private fun HomeScreenPreview() {
 }

@@ -1,4 +1,4 @@
-package com.example.myfirstkmp.data
+package com.example.myfirstkmp.data.daos
 
 import androidx.room.Dao
 import androidx.room.Delete
@@ -16,13 +16,7 @@ import kotlinx.datetime.LocalDate
 @Dao
 interface ReminderDao {
     @Query("""
-        SELECT * FROM reminders 
-        ORDER BY 
-            CASE priority 
-                WHEN 'HIGH' THEN 1 
-                WHEN 'MEDIUM' THEN 2 
-                WHEN 'LOW' THEN 3 
-            END
+        SELECT * FROM reminders
     """)
     fun getAllReminders(): Flow<List<Reminder>>
 
@@ -32,8 +26,8 @@ interface ReminderDao {
     @Query("SELECT * FROM reminders where title LIKE '%' || :title || '%' ORDER BY id")
     fun searchByTitle(title: String): Flow<List<Reminder>>
 
-    @Query("SELECT * FROM reminders WHERE priority = :priority ORDER BY dueDate ASC")
-    fun filterByPriority(priority: String): Flow<List<Reminder>>
+    @Query("SELECT * FROM reminders WHERE priorityId = :priorityId ORDER BY dueDate ASC")
+    fun filterByPriority(priorityId: Long): Flow<List<Reminder>>
 
     @Query("SELECT * FROM reminders WHERE dueDate < :today AND isDone = 0 ORDER BY dueDate ASC")
     fun getOverdue(today: LocalDate): Flow<List<Reminder>>

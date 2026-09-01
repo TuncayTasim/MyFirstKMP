@@ -3,15 +3,12 @@ package com.example.myfirstkmp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -24,27 +21,21 @@ import com.example.myfirstkmp.data.ReminderDatabase
 import com.example.myfirstkmp.views.AddReminderScreen
 import com.example.myfirstkmp.views.HomeScreen
 import com.example.myfirstkmp.views.UpdateReminderScreen
+import com.example.myfirstkmp.views.theme.darkColorScheme
+import com.example.myfirstkmp.views.theme.lightColorScheme
 
 @Composable
 fun App(database: ReminderDatabase) {
-    val addReminderViewModel = remember { AddReminderViewModel(database.reminderDao()) }
-    val updateReminderViewModel = remember { UpdateReminderViewModel(database.reminderDao()) }
+    val addReminderViewModel = remember { AddReminderViewModel(database.reminderDao(), database.categoryDao(), database.priorityDao()) }
+    val updateReminderViewModel = remember { UpdateReminderViewModel(database.reminderDao(), database.categoryDao(), database.priorityDao()) }
     val homeViewModel = remember { RemindersViewModel(database.reminderDao()) }
 
     val isDarkMode by homeViewModel.isDarkMode.collectAsState()
 
     val colorScheme = if (isDarkMode) {
-        darkColorScheme(
-            primary = Color(0xFFBB86FC),
-            secondary = Color(0xFF03DAC6),
-            tertiary = Color(0xFF03DAC6)
-        )
+        darkColorScheme
     } else {
-        lightColorScheme(
-            primary = Color(0xFF6200EE),
-            secondary = Color(0xFF03DAC6),
-            tertiary = Color(0xFF1F1F1F)
-        )
+        lightColorScheme
     }
 
     val navController = rememberNavController()
