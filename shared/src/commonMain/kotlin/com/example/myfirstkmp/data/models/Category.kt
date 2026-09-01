@@ -5,7 +5,7 @@ import androidx.room.PrimaryKey
 
 @Entity("categories")
 data class Category(
-    @PrimaryKey(autoGenerate = true)
+    @PrimaryKey
     val id: Long = 0,
     val name: String
 )

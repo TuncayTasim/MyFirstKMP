@@ -27,13 +27,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.myfirstkmp.data.enums.ReminderCategory
 import com.example.myfirstkmp.viewModels.UpdateReminderViewModel
-import com.example.myfirstkmp.data.enums.ReminderPriority
-import com.example.myfirstkmp.helpers.EnumConverter
+import myfirstkmp.shared.generated.resources.Res
+import myfirstkmp.shared.generated.resources.update_reminder_page_title
+import myfirstkmp.shared.generated.resources.update_reminder
+import myfirstkmp.shared.generated.resources.description
+import myfirstkmp.shared.generated.resources.due_date_format
+import myfirstkmp.shared.generated.resources.category_label
+import myfirstkmp.shared.generated.resources.none
+import myfirstkmp.shared.generated.resources.priority_label
+import myfirstkmp.shared.generated.resources.update_reminder_button
+import org.jetbrains.compose.resources.stringResource
+import com.example.myfirstkmp.views.theme.AppDimensions
 
 @Composable
 fun UpdateReminderScreen(
@@ -43,10 +49,14 @@ fun UpdateReminderScreen(
     val newTitle by viewModel.title.collectAsState()
     val newDescription by viewModel.description.collectAsState()
     val newDueDateText by viewModel.dueDateText.collectAsState()
-    val newPriority by viewModel.priority.collectAsState()
-    val newCategory by viewModel.category.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val success by viewModel.updateSuccess.collectAsState()
+
+    val categories by viewModel.categories.collectAsState()
+    val selectedCategory by viewModel.category.collectAsState()
+
+    val priorities by viewModel.priorities.collectAsState()
+    val selectedPriority by viewModel.priority.collectAsState()
 
     var categoryExpanded by remember { mutableStateOf(false) }
     var priorityExpanded by remember { mutableStateOf(false) }
@@ -62,7 +72,7 @@ fun UpdateReminderScreen(
         Column(modifier = Modifier.fillMaxWidth().padding(top = paddingValues.calculateTopPadding())) {
             TopAppBar(
                 title = {
-                    Text("Update Reminder")
+                    Text(stringResource(Res.string.update_reminder_page_title))
                 },
                 navigationIcon = {
                     IconButton(onClick = navController::popBackStack) {
@@ -76,92 +86,85 @@ fun UpdateReminderScreen(
             TextField(
                 value = newTitle,
                 onValueChange = viewModel::onTitleChange,
-                label = { Text("Update reminder") },
-                modifier = Modifier.fillMaxWidth().padding(8.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
+                label = { Text(stringResource(Res.string.update_reminder)) },
+                modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
+                    .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large,
             )
             TextField(
                 value = newDescription,
                 onValueChange = viewModel::onDescriptionChange,
-                label = { Text("Description") },
-                modifier = Modifier.fillMaxWidth().padding(8.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
+                label = { Text(stringResource(Res.string.description)) },
+                modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
+                    .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large
             )
             TextField(
                 value = newDueDateText,
                 onValueChange = viewModel::onDueDateChange,
-                label = { Text("Due date (YYYY-MM-DD)") },
-                modifier = Modifier.fillMaxWidth().padding(8.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
+                label = { Text(stringResource(Res.string.due_date_format)) },
+                modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
+                    .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large
             )
             Row {
-                Text("Category:")
+                Text(stringResource(Res.string.category_label))
                 Button(
                     onClick = { categoryExpanded = true },
-                    modifier = Modifier.padding(8.dp),
+                    enabled = categories.isNotEmpty(),
+                    modifier = Modifier.padding(AppDimensions.paddingSmall),
                     shape = MaterialTheme.shapes.small
                 ) {
-                    Text("Update category: ${EnumConverter.getReminderCategory(newCategory)}")
+                    Text("Update category: ${selectedCategory?.name ?: "None"}")
                 }
 
-                DropdownMenu(
-                    expanded = categoryExpanded,
-                    onDismissRequest = { categoryExpanded = false }
-                ) {
-                    ReminderCategory.entries.forEach { c ->
+                DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.none)) },
+                        onClick = { viewModel.onCategorySelected(null); categoryExpanded = false }
+                    )
+                    categories.forEach { category ->
                         DropdownMenuItem(
-                            text = { Text(c.name) },
-                            onClick = {
-                                viewModel.onCategoryChange(c.ordinal.toLong() + 2)
-                                categoryExpanded = false
-                            }
+                            text = { Text(category.name) },
+                            onClick = { viewModel.onCategorySelected(category); categoryExpanded = false }
                         )
                     }
                 }
             }
             Row {
-                Text("Priority: ")
+                Text(stringResource(Res.string.priority_label))
                 Button(
                     onClick = { priorityExpanded = true },
-                    modifier = Modifier.padding(8.dp),
+                    enabled = priorities.isNotEmpty(),
+                    modifier = Modifier.padding(AppDimensions.paddingSmall),
                     shape = MaterialTheme.shapes.small
                 ) {
-                    Text("Update priority: ${newPriority.name}")
+                    Text("Update priority: ${selectedPriority?.name ?: "None"}")
                 }
-                DropdownMenu(
-                    expanded = priorityExpanded,
-                    onDismissRequest = { priorityExpanded = false }
-                ) {
-                    ReminderPriority.entries.forEach { p ->
+                DropdownMenu(expanded = priorityExpanded, onDismissRequest = { priorityExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.none)) },
+                        onClick = { viewModel.onPrioritySelected(null); priorityExpanded = false }
+                    )
+                    priorities.forEach { priority ->
                         DropdownMenuItem(
-                            text = { Text(p.name) },
-                            onClick = {
-                                viewModel.onPriorityChange(p)
-                                priorityExpanded = false
-                            }
+                            text = { Text(priority.name) },
+                            onClick = { viewModel.onPrioritySelected(priority); priorityExpanded = false }
                         )
                     }
                 }
             }
             Button(
                 onClick = viewModel::updateReminder,  // ← CHANGED: was onUpdateReminder()
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingLarge),
                 enabled = !isLoading  // ← ADDED
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                    CircularProgressIndicator(modifier = Modifier.size(AppDimensions.progressIndicatorSize))
                 } else {
-                    Text("Update Reminder")
+                    Text(stringResource(Res.string.update_reminder_button))
                 }
             }
         }
     }
-}
-
-@Preview
-@Composable
-private fun UpdateReminderScreenPreview() {
 }
