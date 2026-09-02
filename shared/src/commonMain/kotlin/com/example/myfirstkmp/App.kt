@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -18,17 +17,26 @@ import com.example.myfirstkmp.viewModels.AddReminderViewModel
 import com.example.myfirstkmp.viewModels.RemindersViewModel
 import com.example.myfirstkmp.viewModels.UpdateReminderViewModel
 import com.example.myfirstkmp.data.ReminderDatabase
+import com.example.myfirstkmp.di.RemindersModule
 import com.example.myfirstkmp.views.AddReminderScreen
 import com.example.myfirstkmp.views.HomeScreen
 import com.example.myfirstkmp.views.UpdateReminderScreen
 import com.example.myfirstkmp.views.theme.darkColorScheme
 import com.example.myfirstkmp.views.theme.lightColorScheme
-
+import org.koin.compose.koinInject
+import org.koin.core.context.GlobalContext
+import org.koin.core.context.GlobalContext.startKoin
 @Composable
 fun App(database: ReminderDatabase) {
-    val addReminderViewModel = remember { AddReminderViewModel(database.reminderDao(), database.categoryDao(), database.priorityDao()) }
-    val updateReminderViewModel = remember { UpdateReminderViewModel(database.reminderDao(), database.categoryDao(), database.priorityDao()) }
-    val homeViewModel = remember { RemindersViewModel(database.reminderDao()) }
+    if (GlobalContext.getOrNull() == null) {
+        startKoin {
+            modules(RemindersModule(database))
+        }
+    }
+
+    val homeViewModel: RemindersViewModel = koinInject()
+    val addReminderViewModel: AddReminderViewModel = koinInject()
+    val updateReminderViewModel: UpdateReminderViewModel = koinInject()
 
     val isDarkMode by homeViewModel.isDarkMode.collectAsState()
 

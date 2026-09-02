@@ -57,6 +57,9 @@ kotlin {
             implementation(libs.navigation.compose)
 
             implementation(libs.material.icons.extended)
+
+            implementation(libs.koin.core)
+            implementation(libs.koin.compose)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

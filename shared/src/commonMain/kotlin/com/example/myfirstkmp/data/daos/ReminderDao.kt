@@ -9,6 +9,7 @@ import androidx.room.Relation
 import androidx.room.Transaction
 import androidx.room.Update
 import com.example.myfirstkmp.data.models.Category
+import com.example.myfirstkmp.data.models.Priority
 import com.example.myfirstkmp.data.models.Reminder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
@@ -29,7 +30,7 @@ interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE priorityId = :priorityId ORDER BY dueDate ASC")
     fun filterByPriority(priorityId: Long): Flow<List<Reminder>>
 
-    @Query("SELECT * FROM reminders WHERE dueDate < :today AND isDone = 0 ORDER BY dueDate ASC")
+    @Query("SELECT * FROM reminders WHERE dueDate > :today AND isDone = 0 ORDER BY dueDate ASC")
     fun getOverdue(today: LocalDate): Flow<List<Reminder>>
     @Insert
     suspend fun insertReminder(reminder: Reminder)
@@ -40,16 +41,22 @@ interface ReminderDao {
     @Delete
     suspend fun deleteReminder(reminder: Reminder)
 
-    data class ReminderWithCategory(
+    data class DetailedReminder(
         @Embedded val reminder: Reminder,
         @Relation(
             parentColumn = "categoryId",
             entityColumn = "id"
         )
-        val category: Category?
+        val category: Category?,
+
+        @Relation(
+            parentColumn = "priorityId",
+            entityColumn = "id"
+        )
+        val priority: Priority?
     )
 
     @Transaction
-    @Query("""    SELECT r.* FROM reminders r    LEFT JOIN categories c ON r.categoryId = c.id    ORDER BY r.id DESC""")
-    fun getAllRemindersWithCategories(): Flow<List<ReminderWithCategory>>
+    @Query("""    SELECT r.* FROM reminders r    LEFT JOIN categories c ON r.categoryId = c.id  LEFT JOIN priorities p ON r.priorityId = p.id   ORDER BY r.id DESC""")
+    fun getAllDetailedReminders(): Flow<List<DetailedReminder>>
 }

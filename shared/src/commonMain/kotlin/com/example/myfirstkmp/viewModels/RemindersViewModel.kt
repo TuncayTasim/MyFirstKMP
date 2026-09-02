@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myfirstkmp.data.models.Reminder
 import com.example.myfirstkmp.data.daos.ReminderDao
+import com.example.myfirstkmp.data.repositories.interfaces.RemindersRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
+class RemindersViewModel(private val repository: RemindersRepository) : ViewModel() {
 
     private val _isDarkMode = MutableStateFlow(false)
     val isDarkMode: StateFlow<Boolean> = _isDarkMode
@@ -25,14 +26,12 @@ class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
     val reminders: StateFlow<List<Reminder>> = _searchQuery
         .flatMapLatest { query ->
             if (query.isBlank()) {
-                // Return reminders from the JOIN query, extracting just the Reminder part
-                dao.getAllRemindersWithCategories()
-                    .map { remindersWithCategories ->
-                        remindersWithCategories.map { it.reminder }
+                repository.getAllDetailedReminders()
+                    .map { detailedReminders ->
+                        detailedReminders.map { it.reminder }
                     }
             } else {
-                // Search query still uses the basic search (you can enhance this later)
-                dao.searchByTitle(query)
+                repository.searchByTitle(query)
             }
         }
         .stateIn(
@@ -41,18 +40,17 @@ class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
             initialValue = emptyList()
         )
 
-    // NEW: Expose reminders WITH categories for UI display
-    val remindersWithCategories: StateFlow<List<ReminderDao.ReminderWithCategory>> = _searchQuery
+    val detailedReminders: StateFlow<List<ReminderDao.DetailedReminder>> = _searchQuery
         .flatMapLatest { query ->
             if (query.isBlank()) {
-                dao.getAllRemindersWithCategories()
+                repository.getAllDetailedReminders()
             } else {
-                // For search, still filter by title but keep category info
-                dao.searchByTitle(query).map { reminders ->
+                repository.searchByTitle(query).map { reminders ->
                     reminders.map { reminder ->
-                        ReminderDao.ReminderWithCategory(
+                        ReminderDao.DetailedReminder(
                             reminder = reminder,
-                            category = null  // Simplified: categories not loaded in search
+                            category = null,
+                            priority = null
                         )
                     }
                 }
@@ -65,15 +63,13 @@ class RemindersViewModel(private val dao: ReminderDao) : ViewModel() {
         )
     fun toggleDone(reminder: Reminder) {
         viewModelScope.launch {
-            // .copy() creates a NEW Reminder object with just `isDone` flipped —
-            // like a C# 9 record "with" expression: reminder with { IsDone = !reminder.IsDone }
-            dao.updateReminder(reminder.copy(isDone = !reminder.isDone))
+            repository.updateReminder(reminder.copy(isDone = !reminder.isDone))
         }
     }
 
     fun deleteReminder(reminder: Reminder) {
         viewModelScope.launch {
-            dao.deleteReminder(reminder)
+            repository.deleteReminder(reminder)
         }
     }
 
