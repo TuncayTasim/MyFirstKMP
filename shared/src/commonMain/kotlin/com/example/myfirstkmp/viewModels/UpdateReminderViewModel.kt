@@ -2,20 +2,24 @@ package com.example.myfirstkmp.viewModels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.myfirstkmp.data.daos.ReminderDao
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
-import com.example.myfirstkmp.data.daos.CategoryDao
-import com.example.myfirstkmp.data.daos.PriorityDao
 import com.example.myfirstkmp.data.models.Category
 import com.example.myfirstkmp.data.models.Priority
+import com.example.myfirstkmp.data.repositories.interfaces.CategoriesRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import com.example.myfirstkmp.data.repositories.interfaces.RemindersRepository
+import com.example.myfirstkmp.data.repositories.interfaces.PrioritiesRepository
 
-class UpdateReminderViewModel(private val dao: ReminderDao, private  val categoryDao: CategoryDao, private val priorityDao: PriorityDao) : ViewModel() {
+class UpdateReminderViewModel(
+    private val repository: RemindersRepository,
+    private val categoryRepository: CategoriesRepository,
+    private val priorityRepository: PrioritiesRepository
+) : ViewModel() {
 
     private val _title = MutableStateFlow("")
     val title: StateFlow<String> = _title.asStateFlow()
@@ -26,10 +30,10 @@ class UpdateReminderViewModel(private val dao: ReminderDao, private  val categor
     private val _dueDateText = MutableStateFlow("")
     val dueDateText: StateFlow<String> = _dueDateText.asStateFlow()
 
-    val categories: StateFlow<List<Category>> = categoryDao.getAllCategories()
+    val categories: StateFlow<List<Category>> = categoryRepository.getAllCategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val priorities: StateFlow<List<Priority>> = priorityDao.getAllPriorities()
+    val priorities: StateFlow<List<Priority>> = priorityRepository.getAllPriorities()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _priority = MutableStateFlow<Priority?>(null)
@@ -49,7 +53,7 @@ class UpdateReminderViewModel(private val dao: ReminderDao, private  val categor
     fun loadReminder(id: Long) {
         reminderId = id
         viewModelScope.launch {
-            val reminder = dao.getById(id)
+            val reminder = repository.getReminderById(id)
             reminder?.let {
                 _title.value = it.title
                 _description.value = it.description
@@ -89,8 +93,8 @@ class UpdateReminderViewModel(private val dao: ReminderDao, private  val categor
                     .takeIf { it.isNotEmpty() }
                     ?.let { text -> runCatching { LocalDate.parse(text) }.getOrNull() }
 
-                val reminder = dao.getById(reminderId) ?: return@launch
-                dao.updateReminder(
+                val reminder = repository.getReminderById(reminderId) ?: return@launch
+                repository.updateReminder(
                     reminder.copy(
                         title = _title.value,
                         description = _description.value,
