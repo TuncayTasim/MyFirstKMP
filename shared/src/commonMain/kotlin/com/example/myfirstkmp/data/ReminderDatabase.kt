@@ -14,6 +14,7 @@ import com.example.myfirstkmp.data.daos.ReminderDao
 import com.example.myfirstkmp.data.models.Category
 import com.example.myfirstkmp.data.models.Priority
 import com.example.myfirstkmp.data.models.Reminder
+import com.example.myfirstkmp.helpers.Constants
 import kotlinx.coroutines.Dispatchers
 
 @Database(entities = [Reminder::class, Category::class, Priority::class], version = 1, exportSchema = true)
@@ -31,13 +32,13 @@ expect object ReminderDatabaseConstructor: RoomDatabaseConstructor<ReminderDatab
 }
 
 internal val SEED_LOOKUPS = listOf(
-    "INSERT INTO categories (id, name) VALUES (1, 'Work')",
-    "INSERT INTO categories (id, name) VALUES (2, 'University')",
-    "INSERT INTO categories (id, name) VALUES (3, 'Personal')",
-    "INSERT INTO categories (id, name) VALUES (4, 'Sport')",
-    "INSERT INTO priorities (id, name) VALUES (1, 'High')",
-    "INSERT INTO priorities (id, name) VALUES (2, 'Medium')",
-    "INSERT INTO priorities (id, name) VALUES (3, 'Low')",
+    "INSERT INTO categories (id, name) VALUES (1, '${Constants.CATEGORY_WORK}')",
+    "INSERT INTO categories (id, name) VALUES (2, '${Constants.CATEGORY_UNIVERSITY}')",
+    "INSERT INTO categories (id, name) VALUES (3, '${Constants.CATEGORY_PERSONAL}')",
+    "INSERT INTO categories (id, name) VALUES (4, '${Constants.CATEGORY_SPORT}')",
+    "INSERT INTO priorities (id, name) VALUES (1, '${Constants.PRIORITY_HIGH}')",
+    "INSERT INTO priorities (id, name) VALUES (2, '${Constants.PRIORITY_MEDIUM}')",
+    "INSERT INTO priorities (id, name) VALUES (3, '${Constants.PRIORITY_LOW}')",
 )
 
 fun getReminderDatabase(builder: RoomDatabase.Builder<ReminderDatabase>): ReminderDatabase =

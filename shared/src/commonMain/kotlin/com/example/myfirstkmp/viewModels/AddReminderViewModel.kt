@@ -8,6 +8,7 @@ import com.example.myfirstkmp.data.models.Priority
 import com.example.myfirstkmp.data.repositories.interfaces.CategoriesRepository
 import com.example.myfirstkmp.data.repositories.interfaces.PrioritiesRepository
 import com.example.myfirstkmp.data.repositories.interfaces.RemindersRepository
+import com.example.myfirstkmp.helpers.Constants
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,13 +23,13 @@ class AddReminderViewModel(
     private val priorityRepository: PrioritiesRepository) : ViewModel() {
 
     // UI State
-    private val _title = MutableStateFlow("")
+    private val _title = MutableStateFlow(Constants.EMPTY_STRING)
     val title: StateFlow<String> = _title.asStateFlow()
 
-    private val _description = MutableStateFlow("")
+    private val _description = MutableStateFlow(Constants.EMPTY_STRING)
     val description: StateFlow<String> = _description.asStateFlow()
 
-    private val _dueDateText = MutableStateFlow("")
+    private val _dueDateText = MutableStateFlow(Constants.EMPTY_STRING)
     val dueDateText: StateFlow<String> = _dueDateText.asStateFlow()
 
     val categories: StateFlow<List<Category>> = categoryRepository.getAllCategories()
@@ -89,9 +90,9 @@ class AddReminderViewModel(
                 )
 
                 // Reset state and signal success
-                _title.value = ""
-                _description.value = ""
-                _dueDateText.value = ""
+                _title.value = Constants.EMPTY_STRING
+                _description.value = Constants.EMPTY_STRING
+                _dueDateText.value = Constants.EMPTY_STRING
                 _priority.value = null
                 _category.value = null
                 _addReminderSuccess.value = true

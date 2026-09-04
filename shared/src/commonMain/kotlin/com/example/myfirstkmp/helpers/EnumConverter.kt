@@ -10,7 +10,7 @@ object EnumConverter{
             2L -> ReminderCategory.UNIVERSITY.name
             3L -> ReminderCategory.PERSONAL.name
             4L -> ReminderCategory.SPORT.name
-            else -> "Unknown"
+            else -> Constants.UNKNOWN
         }
     }
 
@@ -19,7 +19,7 @@ object EnumConverter{
             1L -> ReminderPriority.HIGH.name
             2L -> ReminderPriority.MEDIUM.name
             3L -> ReminderPriority.LOW.name
-            else -> "Unknown"
+            else -> Constants.UNKNOWN
         }
     }
 }

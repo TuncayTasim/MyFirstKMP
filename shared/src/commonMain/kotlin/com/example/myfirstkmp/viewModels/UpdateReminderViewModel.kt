@@ -12,6 +12,7 @@ import com.example.myfirstkmp.data.models.Priority
 import com.example.myfirstkmp.data.repositories.interfaces.CategoriesRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import com.example.myfirstkmp.helpers.Constants
 import com.example.myfirstkmp.data.repositories.interfaces.RemindersRepository
 import com.example.myfirstkmp.data.repositories.interfaces.PrioritiesRepository
 
@@ -21,13 +22,13 @@ class UpdateReminderViewModel(
     private val priorityRepository: PrioritiesRepository
 ) : ViewModel() {
 
-    private val _title = MutableStateFlow("")
+    private val _title = MutableStateFlow(Constants.EMPTY_STRING)
     val title: StateFlow<String> = _title.asStateFlow()
 
-    private val _description = MutableStateFlow("")
+    private val _description = MutableStateFlow(Constants.EMPTY_STRING)
     val description: StateFlow<String> = _description.asStateFlow()
 
-    private val _dueDateText = MutableStateFlow("")
+    private val _dueDateText = MutableStateFlow(Constants.EMPTY_STRING)
     val dueDateText: StateFlow<String> = _dueDateText.asStateFlow()
 
     val categories: StateFlow<List<Category>> = categoryRepository.getAllCategories()
@@ -57,7 +58,7 @@ class UpdateReminderViewModel(
             reminder?.let {
                 _title.value = it.title
                 _description.value = it.description
-                _dueDateText.value = it.dueDate?.toString() ?: ""
+                _dueDateText.value = it.dueDate?.toString() ?: Constants.EMPTY_STRING
                 _priority.value = it.priorityId?.let { id -> priorities.value.find { it.id == id } }
                 _category.value = it.categoryId?.let { id -> categories.value.find { it.id == id } }
             }
