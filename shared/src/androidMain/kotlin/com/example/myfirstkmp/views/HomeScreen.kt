@@ -28,19 +28,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.example.myfirstkmp.helpers.EnumConverter
+import com.example.myfirstkmp.shared.R
 import com.example.myfirstkmp.viewModels.RemindersViewModel
-import myfirstkmp.shared.generated.resources.Res
-import myfirstkmp.shared.generated.resources.home_page_title
-import myfirstkmp.shared.generated.resources.search_reminders
-import myfirstkmp.shared.generated.resources.light_mode_icon
-import myfirstkmp.shared.generated.resources.dark_mode_icon
-import myfirstkmp.shared.generated.resources.clear_search
-import myfirstkmp.shared.generated.resources.update
-import myfirstkmp.shared.generated.resources.delete
-import myfirstkmp.shared.generated.resources.add_button
 import com.example.myfirstkmp.views.theme.AppDimensions
 
 @Composable
@@ -55,10 +47,10 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(text = stringResource(Res.string.home_page_title)) },
+                title = { Text(text = stringResource(R.string.home_page_title)) },
                 actions = {
                     Box(modifier = Modifier.clickable { viewModel.toggleDarkMode() }.padding(AppDimensions.paddingLarge)) {
-                        Text(if (isDarkMode) stringResource(Res.string.light_mode_icon) else stringResource(Res.string.dark_mode_icon))
+                        Text(if (isDarkMode) stringResource(R.string.light_mode_icon) else stringResource(R.string.dark_mode_icon))
                     }
                 }
             )
@@ -76,14 +68,14 @@ fun HomeScreen(
                 onValueChange = { newQuery ->
                     viewModel.updateSearchQuery(newQuery)
                 },
-                label = { Text(text = stringResource(Res.string.search_reminders)) },
+                label = { Text(text = stringResource(R.string.search_reminders)) },
                 modifier = Modifier.padding(AppDimensions.paddingSmall).fillMaxWidth(),
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = {
                             viewModel.updateSearchQuery("")
                         }) {
-                            Text(stringResource(Res.string.clear_search))
+                            Text(stringResource(R.string.clear_search))
                         }
                     }
                 }
@@ -134,7 +126,7 @@ fun HomeScreen(
                                     shape = CircleShape
                                 )
                         ) {
-                            Text(stringResource(Res.string.update), fontSize = AppDimensions.fontSizeSmall)
+                            Text(stringResource(R.string.update), fontSize = AppDimensions.fontSizeSmall)
                         }
                         TextButton(
                             onClick = { viewModel.deleteReminder(reminder) }, modifier = Modifier
@@ -146,7 +138,7 @@ fun HomeScreen(
                                     shape = CircleShape
                                 )
                         ) {
-                            Text(stringResource(Res.string.delete), fontSize = AppDimensions.fontSizeSmall)
+                            Text(stringResource(R.string.delete), fontSize = AppDimensions.fontSizeSmall)
                         }
                     }
                 }
@@ -157,7 +149,7 @@ fun HomeScreen(
                 shape = CircleShape,
                 modifier = Modifier.padding(AppDimensions.paddingSmall).align(Alignment.End)
             ) {
-                Text(stringResource(Res.string.add_button))
+                Text(stringResource(R.string.add_button))
             }
         }
     }

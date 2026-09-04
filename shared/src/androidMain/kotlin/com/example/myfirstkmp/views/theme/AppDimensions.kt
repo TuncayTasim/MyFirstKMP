@@ -13,7 +13,7 @@ object AppDimensions {
     val borderMedium = 2.dp
 
     val spacerHeight = 8.dp
-    val buttonSize = 70.dp
+    val buttonSize = 74.dp
     val progressIndicatorSize = 24.dp
 
     val fontSizeSmall = 12.sp

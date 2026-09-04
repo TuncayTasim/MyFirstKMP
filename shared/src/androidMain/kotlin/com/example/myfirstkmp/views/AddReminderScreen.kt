@@ -18,16 +18,8 @@ import androidx.compose.material3.Button
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import myfirstkmp.shared.generated.resources.Res
-import myfirstkmp.shared.generated.resources.add_reminder_page_title
-import myfirstkmp.shared.generated.resources.new_reminder
-import myfirstkmp.shared.generated.resources.description
-import myfirstkmp.shared.generated.resources.due_date_format
-import myfirstkmp.shared.generated.resources.category_label
-import myfirstkmp.shared.generated.resources.none
-import myfirstkmp.shared.generated.resources.priority_label
-import myfirstkmp.shared.generated.resources.add_reminder_button
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.res.stringResource
+import com.example.myfirstkmp.shared.R
 import com.example.myfirstkmp.views.theme.AppDimensions
 
 @Composable
@@ -59,7 +51,7 @@ fun AddReminderScreen(
     Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(Res.string.add_reminder_page_title)) },
+                    title = { Text(stringResource(R.string.add_reminder_page_title)) },
                     navigationIcon = {
                         IconButton(onClick = navController::popBackStack) {
                             Icon(
@@ -77,7 +69,7 @@ fun AddReminderScreen(
             TextField(
                 value = title,
                 onValueChange = viewModel::onTitleChange,
-                label = { Text(stringResource(Res.string.new_reminder)) },
+                label = { Text(stringResource(R.string.new_reminder)) },
                 modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
                     .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large,
@@ -86,7 +78,7 @@ fun AddReminderScreen(
             TextField(
                 value = description,
                 onValueChange = viewModel::onDescriptionChange,
-                label = { Text(stringResource(Res.string.description)) },
+                label = { Text(stringResource(R.string.description)) },
                 modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
                     .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large,
@@ -95,7 +87,7 @@ fun AddReminderScreen(
             TextField(
                 value = dueDateText,
                 onValueChange = viewModel::onDueDateChange,
-                label = { Text(stringResource(Res.string.due_date_format)) },
+                label = { Text(stringResource(R.string.due_date_format)) },
                 modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
                     .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large,
@@ -104,7 +96,7 @@ fun AddReminderScreen(
             Row(
                 modifier = Modifier.padding(AppDimensions.paddingSmall)
             ) {
-                Text(stringResource(Res.string.category_label))
+                Text(stringResource(R.string.category_label))
                 Button(
                     onClick = { categoryExpanded = true },
                     enabled = categories.isNotEmpty(),
@@ -116,7 +108,7 @@ fun AddReminderScreen(
 
                 DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.none)) },
+                        text = { Text(stringResource(R.string.none)) },
                         onClick = { viewModel.onCategorySelected(null); categoryExpanded = false }
                     )
                     categories.forEach { category ->
@@ -130,7 +122,7 @@ fun AddReminderScreen(
             Row(
                 modifier = Modifier.padding(AppDimensions.paddingSmall)
             ) {
-                Text(stringResource(Res.string.priority_label))
+                Text(stringResource(R.string.priority_label))
                 Button(
                     onClick = { priorityExpanded = true },
                     enabled= priorities.isNotEmpty(),
@@ -142,7 +134,7 @@ fun AddReminderScreen(
 
                 DropdownMenu(expanded = priorityExpanded, onDismissRequest = { priorityExpanded = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.none)) },
+                        text = { Text(stringResource(R.string.none)) },
                         onClick = { viewModel.onPrioritySelected(null); priorityExpanded = false }
                     )
                     priorities.forEach { priority ->
@@ -161,7 +153,7 @@ fun AddReminderScreen(
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(AppDimensions.progressIndicatorSize))
                 } else {
-                    Text(stringResource(Res.string.add_reminder_button))
+                    Text(stringResource(R.string.add_reminder_button))
                 }
             }
         }

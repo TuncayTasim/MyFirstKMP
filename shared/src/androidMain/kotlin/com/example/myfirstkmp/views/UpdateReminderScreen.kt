@@ -27,18 +27,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
+import com.example.myfirstkmp.shared.R
 import com.example.myfirstkmp.viewModels.UpdateReminderViewModel
-import myfirstkmp.shared.generated.resources.Res
-import myfirstkmp.shared.generated.resources.update_reminder_page_title
-import myfirstkmp.shared.generated.resources.update_reminder
-import myfirstkmp.shared.generated.resources.description
-import myfirstkmp.shared.generated.resources.due_date_format
-import myfirstkmp.shared.generated.resources.category_label
-import myfirstkmp.shared.generated.resources.none
-import myfirstkmp.shared.generated.resources.priority_label
-import myfirstkmp.shared.generated.resources.update_reminder_button
-import org.jetbrains.compose.resources.stringResource
 import com.example.myfirstkmp.views.theme.AppDimensions
 
 @Composable
@@ -72,7 +64,7 @@ fun UpdateReminderScreen(
         Column(modifier = Modifier.fillMaxWidth().padding(top = paddingValues.calculateTopPadding())) {
             TopAppBar(
                 title = {
-                    Text(stringResource(Res.string.update_reminder_page_title))
+                    Text(stringResource(R.string.update_reminder_page_title))
                 },
                 navigationIcon = {
                     IconButton(onClick = navController::popBackStack) {
@@ -86,7 +78,7 @@ fun UpdateReminderScreen(
             TextField(
                 value = newTitle,
                 onValueChange = viewModel::onTitleChange,
-                label = { Text(stringResource(Res.string.update_reminder)) },
+                label = { Text(stringResource(R.string.update_reminder)) },
                 modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
                     .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large,
@@ -94,7 +86,7 @@ fun UpdateReminderScreen(
             TextField(
                 value = newDescription,
                 onValueChange = viewModel::onDescriptionChange,
-                label = { Text(stringResource(Res.string.description)) },
+                label = { Text(stringResource(R.string.description)) },
                 modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
                     .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large
@@ -102,13 +94,13 @@ fun UpdateReminderScreen(
             TextField(
                 value = newDueDateText,
                 onValueChange = viewModel::onDueDateChange,
-                label = { Text(stringResource(Res.string.due_date_format)) },
+                label = { Text(stringResource(R.string.due_date_format)) },
                 modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
                     .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large
             )
             Row {
-                Text(stringResource(Res.string.category_label))
+                Text(stringResource(R.string.category_label))
                 Button(
                     onClick = { categoryExpanded = true },
                     enabled = categories.isNotEmpty(),
@@ -120,7 +112,7 @@ fun UpdateReminderScreen(
 
                 DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.none)) },
+                        text = { Text(stringResource(R.string.none)) },
                         onClick = { viewModel.onCategorySelected(null); categoryExpanded = false }
                     )
                     categories.forEach { category ->
@@ -132,7 +124,7 @@ fun UpdateReminderScreen(
                 }
             }
             Row {
-                Text(stringResource(Res.string.priority_label))
+                Text(stringResource(R.string.priority_label))
                 Button(
                     onClick = { priorityExpanded = true },
                     enabled = priorities.isNotEmpty(),
@@ -143,7 +135,7 @@ fun UpdateReminderScreen(
                 }
                 DropdownMenu(expanded = priorityExpanded, onDismissRequest = { priorityExpanded = false }) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(Res.string.none)) },
+                        text = { Text(stringResource(R.string.none)) },
                         onClick = { viewModel.onPrioritySelected(null); priorityExpanded = false }
                     )
                     priorities.forEach { priority ->
@@ -162,7 +154,7 @@ fun UpdateReminderScreen(
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(AppDimensions.progressIndicatorSize))
                 } else {
-                    Text(stringResource(Res.string.update_reminder_button))
+                    Text(stringResource(R.string.update_reminder_button))
                 }
             }
         }

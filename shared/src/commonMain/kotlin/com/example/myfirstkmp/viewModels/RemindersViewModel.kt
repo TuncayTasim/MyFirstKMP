@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.myfirstkmp.data.models.Reminder
 import com.example.myfirstkmp.data.daos.ReminderDao
 import com.example.myfirstkmp.data.repositories.interfaces.RemindersRepository
+import com.example.myfirstkmp.helpers.Constants
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +21,7 @@ class RemindersViewModel(private val repository: RemindersRepository) : ViewMode
     private val _isDarkMode = MutableStateFlow(false)
     val isDarkMode: StateFlow<Boolean> = _isDarkMode
 
-    private val _searchQuery = MutableStateFlow("")
+    private val _searchQuery = MutableStateFlow(Constants.EMPTY_STRING)
     val searchQuery: StateFlow<String> = _searchQuery
 
     val reminders: StateFlow<List<Reminder>> = _searchQuery
