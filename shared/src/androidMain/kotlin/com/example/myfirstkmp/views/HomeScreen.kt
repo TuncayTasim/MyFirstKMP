@@ -14,9 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -32,12 +35,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.example.myfirstkmp.helpers.EnumConverter
 import com.example.myfirstkmp.shared.R
+import com.example.myfirstkmp.viewModels.AuthViewModel
 import com.example.myfirstkmp.viewModels.RemindersViewModel
 import com.example.myfirstkmp.views.theme.AppDimensions
 
 @Composable
 fun HomeScreen(
     viewModel: RemindersViewModel,
+    authViewModel: AuthViewModel? = null,
     navController: NavController,
 ) {
     val reminders by viewModel.reminders.collectAsState()
@@ -51,6 +56,19 @@ fun HomeScreen(
                 actions = {
                     Box(modifier = Modifier.clickable { viewModel.toggleDarkMode() }.padding(AppDimensions.paddingLarge)) {
                         Text(if (isDarkMode) stringResource(R.string.light_mode_icon) else stringResource(R.string.dark_mode_icon))
+                    }
+                    if (authViewModel != null) {
+                        IconButton(onClick = {
+                            authViewModel.signOut()
+                            navController.navigate("login") {
+                                popUpTo("home") { inclusive = true }
+                            }
+                        }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                                contentDescription = "Sign Out"
+                            )
+                        }
                     }
                 }
             )

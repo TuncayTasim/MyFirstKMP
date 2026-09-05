@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "257262874863",
+    "project_id": "reminderandroidapp-a6ae1",
+    "storage_bucket": "reminderandroidapp-a6ae1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:257262874863:android:e3a9f0297036e2cb61ab1a",
+        "android_client_info": {
+          "package_name": "com.example.myfirstkmp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBAtaelAbVusJhDzMXMksyXURcA8Yqj7qM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
