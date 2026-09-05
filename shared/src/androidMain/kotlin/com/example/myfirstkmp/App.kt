@@ -13,32 +13,38 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.myfirstkmp.data.ReminderDatabase
+import com.example.myfirstkmp.di.AuthModule
+import com.example.myfirstkmp.di.RemindersModule
 import com.example.myfirstkmp.viewModels.AddReminderViewModel
+import com.example.myfirstkmp.viewModels.AuthViewModel
 import com.example.myfirstkmp.viewModels.RemindersViewModel
 import com.example.myfirstkmp.viewModels.UpdateReminderViewModel
-import com.example.myfirstkmp.data.ReminderDatabase
-import com.example.myfirstkmp.di.RemindersModule
 import com.example.myfirstkmp.views.AddReminderScreen
 import com.example.myfirstkmp.views.HomeScreen
+import com.example.myfirstkmp.views.LoginScreen
 import com.example.myfirstkmp.views.UpdateReminderScreen
 import com.example.myfirstkmp.views.theme.darkColorScheme
 import com.example.myfirstkmp.views.theme.lightColorScheme
 import org.koin.compose.koinInject
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.GlobalContext.startKoin
+
 @Composable
 fun App(database: ReminderDatabase) {
     if (GlobalContext.getOrNull() == null) {
         startKoin {
-            modules(RemindersModule(database))
+            modules(RemindersModule(database), AuthModule)
         }
     }
 
     val homeViewModel: RemindersViewModel = koinInject()
     val addReminderViewModel: AddReminderViewModel = koinInject()
     val updateReminderViewModel: UpdateReminderViewModel = koinInject()
+    val authViewModel: AuthViewModel = koinInject()
 
     val isDarkMode by homeViewModel.isDarkMode.collectAsState()
+    val currentUser by authViewModel.currentUser.collectAsState()
 
     val colorScheme = if (isDarkMode) {
         darkColorScheme
@@ -46,23 +52,32 @@ fun App(database: ReminderDatabase) {
         lightColorScheme
     }
 
+    val startDestination = if (currentUser != null) "home" else "login"
+
     val navController = rememberNavController()
     MaterialTheme(colorScheme = colorScheme) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            NavHost(navController = navController, startDestination = "home") {
+            NavHost(navController = navController, startDestination = startDestination) {
+                composable(route = "login") {
+                    LoginScreen(
+                        authViewModel = authViewModel,
+                        navController = navController
+                    )
+                }
                 composable(route = "home") {
                     HomeScreen(
                         viewModel = homeViewModel,
-                        navController = navController,
+                        authViewModel = authViewModel,
+                        navController = navController
                     )
                 }
                 composable(route = "addReminder") {
                     AddReminderScreen(
                         viewModel = addReminderViewModel,
-                        navController = navController,
+                        navController = navController
                     )
                 }
                 composable(
@@ -78,7 +93,7 @@ fun App(database: ReminderDatabase) {
 
                     UpdateReminderScreen(
                         viewModel = updateReminderViewModel,
-                        navController = navController,
+                        navController = navController
                     )
                 }
             }
