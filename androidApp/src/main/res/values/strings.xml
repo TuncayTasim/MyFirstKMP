@@ -1,3 +1,46 @@
 <resources>
-    <string name="app_name">MyFirstKMP</string>
+    <!-- AddReminderScreen strings -->
+    <string name="add_reminder_page_title">Add Reminder</string>
+    <string name="new_reminder">New reminder</string>
+    <string name="description">Description</string>
+    <string name="due_date_format">Due date (YYYY-MM-DD)</string>
+    <string name="category_label">Category:</string>
+    <string name="choose_category">Choose category</string>
+    <string name="none">None</string>
+    <string name="priority_label">Priority:</string>
+    <string name="choose_priority">Choose priority</string>
+    <string name="add_reminder_button">Add Reminder</string>
+    <!-- UpdateReminderScreen strings -->
+    <string name="update_reminder_page_title">Update Reminder</string>
+    <string name="update_reminder">Update reminder</string>
+    <string name="update_category">Update category</string>
+    <string name="update_priority">Update priority</string>
+    <string name="update_reminder_button">Update Reminder</string>
+    <!-- HomeScreen strings -->
+    <string name="app_name">Reminders</string>
+    <string name="home_page_title">Reminders App - Home page</string>
+    <string name="search_reminders">Search reminders…</string>
+    <string name="light_mode_icon">☀️</string>
+    <string name="dark_mode_icon">🌙</string>
+    <string name="clear_search">✕</string>
+    <string name="due_prefix">Due:</string>
+    <string name="update">Update</string>
+    <string name="delete">Delete</string>
+    <string name="add_button">+</string>
+    <!-- LoginScreen strings -->
+    <string name="create_account">Create Account</string>
+    <string name="welcome_back">Welcome Back</string>
+    <string name="sign_up_subtitle">Sign up to start managing your reminders</string>
+    <string name="sign_in_subtitle">Sign in to access your reminders</string>
+    <string name="email_label">Email</string>
+    <string name="email_icon_cd">Email Icon</string>
+    <string name="password_label">Password</string>
+    <string name="lock_icon_cd">Lock Icon</string>
+    <string name="hide_password">Hide password</string>
+    <string name="show_password">Show password</string>
+    <string name="confirm_password_label">Confirm Password</string>
+    <string name="sign_up">Sign Up</string>
+    <string name="sign_in">Sign In</string>
+    <string name="already_have_account">Already have an account? Sign In</string>
+    <string name="dont_have_account">Don\'t have an account? Sign Up</string>
 </resources>

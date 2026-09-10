@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.myfirstkmp.R
 import com.example.myfirstkmp.viewModels.AuthViewModel
 import com.example.myfirstkmp.views.theme.AppDimensions
 
@@ -91,7 +93,7 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = if (isSignUp) "Create Account" else "Welcome Back",
+                    text = stringResource(if (isSignUp) R.string.create_account else R.string.welcome_back),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
@@ -100,7 +102,7 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(AppDimensions.spacerHeight))
 
                 Text(
-                    text = if (isSignUp) "Sign up to start managing your reminders" else "Sign in to access your reminders",
+                    text = stringResource(if (isSignUp) R.string.sign_up_subtitle else R.string.sign_in_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -111,11 +113,11 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = email,
                     onValueChange = authViewModel::onEmailChange,
-                    label = { Text("Email") },
+                    label = { Text(stringResource(R.string.email_label)) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Email,
-                            contentDescription = "Email Icon"
+                            contentDescription = stringResource(R.string.email_icon_cd)
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -132,18 +134,18 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = password,
                     onValueChange = authViewModel::onPasswordChange,
-                    label = { Text("Password") },
+                    label = { Text(stringResource(R.string.password_label)) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Lock,
-                            contentDescription = "Lock Icon"
+                            contentDescription = stringResource(R.string.lock_icon_cd)
                         )
                     },
                     trailingIcon = {
                         IconButton(onClick = { passwordVisible = !passwordVisible }) {
                             Icon(
                                 imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                contentDescription = if (passwordVisible) "Hide password" else "Show password"
+                                contentDescription = stringResource(if (passwordVisible) R.string.hide_password else R.string.show_password)
                             )
                         }
                     },
@@ -168,18 +170,18 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = confirmPassword,
                         onValueChange = authViewModel::onConfirmPasswordChange,
-                        label = { Text("Confirm Password") },
+                        label = { Text(stringResource(R.string.confirm_password_label)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Lock,
-                                contentDescription = "Lock Icon"
+                                contentDescription = stringResource(R.string.lock_icon_cd)
                             )
                         },
                         trailingIcon = {
                             IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
                                 Icon(
                                     imageVector = if (confirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                    contentDescription = if (confirmPasswordVisible) "Hide password" else "Show password"
+                                    contentDescription = stringResource(if (confirmPasswordVisible) R.string.hide_password else R.string.show_password)
                                 )
                             }
                         },
@@ -223,7 +225,7 @@ fun LoginScreen(
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                     } else {
-                        Text(if (isSignUp) "Sign Up" else "Sign In")
+                        Text(stringResource(if (isSignUp) R.string.sign_up else R.string.sign_in))
                     }
                 }
 
@@ -234,7 +236,7 @@ fun LoginScreen(
                     enabled = !isLoading
                 ) {
                     Text(
-                        text = if (isSignUp) "Already have an account? Sign In" else "Don't have an account? Sign Up"
+                        text = stringResource(if (isSignUp) R.string.already_have_account else R.string.dont_have_account)
                     )
                 }
             }

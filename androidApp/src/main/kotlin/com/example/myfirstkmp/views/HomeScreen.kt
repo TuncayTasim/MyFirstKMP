@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,11 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.example.myfirstkmp.helpers.EnumConverter
-import com.example.myfirstkmp.shared.R
+import com.example.myfirstkmp.R
 import com.example.myfirstkmp.viewModels.AuthViewModel
 import com.example.myfirstkmp.viewModels.RemindersViewModel
 import com.example.myfirstkmp.views.theme.AppDimensions
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     viewModel: RemindersViewModel,
@@ -72,11 +73,18 @@ fun HomeScreen(
                     }
                 }
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { navController.navigate("addReminder") },
+                shape = CircleShape
+            ) {
+                Text(stringResource(R.string.add_button))
+            }
         }
     ) { paddingValues ->
         Column(
             modifier = Modifier
-                .fillMaxSize()
                 .padding(top = paddingValues.calculateTopPadding())
         ) {
             Spacer(modifier = Modifier.height(AppDimensions.spacerHeight))
@@ -160,14 +168,6 @@ fun HomeScreen(
                         }
                     }
                 }
-            }
-
-            FloatingActionButton(
-                onClick = { navController.navigate("addReminder") },
-                shape = CircleShape,
-                modifier = Modifier.padding(AppDimensions.paddingSmall).align(Alignment.End)
-            ) {
-                Text(stringResource(R.string.add_button))
             }
         }
     }
