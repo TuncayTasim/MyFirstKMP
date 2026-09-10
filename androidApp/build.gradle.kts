@@ -16,12 +16,26 @@ dependencies {
     implementation(project(":shared"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.material3)
     implementation(libs.androidx.room.ktx)
 
-    implementation(libs.compose.uiToolingPreview)
-    debugImplementation(libs.compose.uiTooling)
-
     implementation(platform(libs.firebase.bom))
+
+    implementation(libs.navigation.compose)
+
+    implementation(libs.material.icons.extended)
+
+    implementation(libs.koin.core)
+    implementation(libs.koin.compose)
+    implementation(libs.koin.compose.viewmodel)
+
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.datetime)
+
+    implementation(libs.gitlive.firebase.auth)
+
+
+
 }
 android {
     namespace = "com.example.myfirstkmp"

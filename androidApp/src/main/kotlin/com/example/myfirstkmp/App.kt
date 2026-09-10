@@ -26,7 +26,7 @@ import com.example.myfirstkmp.views.LoginScreen
 import com.example.myfirstkmp.views.UpdateReminderScreen
 import com.example.myfirstkmp.views.theme.darkColorScheme
 import com.example.myfirstkmp.views.theme.lightColorScheme
-import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.GlobalContext.startKoin
 
@@ -38,10 +38,10 @@ fun App(database: ReminderDatabase) {
         }
     }
 
-    val homeViewModel: RemindersViewModel = koinInject()
-    val addReminderViewModel: AddReminderViewModel = koinInject()
-    val updateReminderViewModel: UpdateReminderViewModel = koinInject()
-    val authViewModel: AuthViewModel = koinInject()
+    val homeViewModel: RemindersViewModel = koinViewModel()
+    val addReminderViewModel: AddReminderViewModel = koinViewModel()
+    val updateReminderViewModel: UpdateReminderViewModel = koinViewModel()
+    val authViewModel: AuthViewModel = koinViewModel()
 
     val isDarkMode by homeViewModel.isDarkMode.collectAsState()
     val currentUser by authViewModel.currentUser.collectAsState()

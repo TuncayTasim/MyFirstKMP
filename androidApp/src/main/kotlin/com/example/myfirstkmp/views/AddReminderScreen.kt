@@ -1,29 +1,54 @@
 package com.example.myfirstkmp.views
 
-import androidx.compose.runtime.Composable
-import androidx.navigation.NavController
-import com.example.myfirstkmp.viewModels.AddReminderViewModel
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
 import androidx.compose.foundation.border
-import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.ui.Modifier
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import com.example.myfirstkmp.R
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.example.myfirstkmp.shared.R
+import androidx.compose.ui.text.style.TextAlign
+import androidx.navigation.NavController
+import com.example.myfirstkmp.viewModels.AddReminderViewModel
 import com.example.myfirstkmp.views.theme.AppDimensions
+import java.time.ZoneOffset
+import java.time.Instant
 
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddReminderScreen(
     viewModel: AddReminderViewModel,
@@ -42,7 +67,6 @@ fun AddReminderScreen(
     val selectedPriority by viewModel.selectedPriority.collectAsState()
 
     var categoryExpanded by remember { mutableStateOf(false) }
-    var priorityExpanded by remember { mutableStateOf(false) }
 
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
@@ -113,8 +137,8 @@ fun AddReminderScreen(
                         TextButton(
                             onClick = {
                                 datePickerState.selectedDateMillis?.let { millis ->
-                                    val dateString = java.time.Instant.ofEpochMilli(millis)
-                                        .atZone(java.time.ZoneOffset.UTC)
+                                    val dateString = Instant.ofEpochMilli(millis)
+                                        .atZone(ZoneOffset.UTC)
                                         .toLocalDate()
                                         .toString()
                                     viewModel.onDueDateChange(dateString)
@@ -137,54 +161,58 @@ fun AddReminderScreen(
             Row(
                 modifier = Modifier.padding(AppDimensions.paddingSmall)
             ) {
-                Text(stringResource(R.string.category_label))
-                Button(
-                    onClick = { categoryExpanded = true },
-                    enabled = categories.isNotEmpty(),
-                    modifier = Modifier.padding(AppDimensions.paddingSmall),
-                    shape = MaterialTheme.shapes.small
+                ExposedDropdownMenuBox(
+                    expanded = categoryExpanded,
+                    onExpandedChange = { categoryExpanded = it }
                 ) {
-                    Text("Choose category: ${selectedCategory?.name ?: "None"}")
-                }
-
-                DropdownMenu(expanded = categoryExpanded, onDismissRequest = { categoryExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.none)) },
-                        onClick = { viewModel.onCategorySelected(null); categoryExpanded = false }
+                    TextField(
+                        value = selectedCategory?.name ?: "None",
+                        onValueChange = {},
+                        readOnly = true, // Prevents typing
+                        label = { Text("Category") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
+                        colors = ExposedDropdownMenuDefaults.textFieldColors(),
+                        modifier = Modifier.menuAnchor().fillMaxWidth()
                     )
-                    categories.forEach { category ->
+
+                    ExposedDropdownMenu(
+                        expanded = categoryExpanded,
+                        onDismissRequest = { categoryExpanded = false }
+                    ) {
                         DropdownMenuItem(
-                            text = { Text(category.name) },
-                            onClick = { viewModel.onCategorySelected(category); categoryExpanded = false }
+                            text = { Text("None") },
+                            onClick = {
+                                viewModel.onCategorySelected(null)
+                                categoryExpanded = false
+                            }
                         )
+                        categories.forEach { category ->
+                            DropdownMenuItem(
+                                text = { Text(category.name) },
+                                onClick = {
+                                    viewModel.onCategorySelected(category)
+                                    categoryExpanded = false
+                                }
+                            )
+                        }
                     }
                 }
             }
+            Text("Priority:", modifier = Modifier.align(Alignment.CenterHorizontally), textAlign = TextAlign.Center)
             Row(
                 modifier = Modifier.padding(AppDimensions.paddingSmall)
             ) {
-                Text(stringResource(R.string.priority_label))
-                Button(
-                    onClick = { priorityExpanded = true },
-                    enabled= priorities.isNotEmpty(),
-                    modifier = Modifier.padding(AppDimensions.paddingSmall),
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Text("Choose priority: ${selectedPriority?.name ?: "None"}")
-                }
-
-                DropdownMenu(expanded = priorityExpanded, onDismissRequest = { priorityExpanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.none)) },
-                        onClick = { viewModel.onPrioritySelected(null); priorityExpanded = false }
-                    )
-                    priorities.forEach { priority ->
-                        DropdownMenuItem(
-                            text = { Text(priority.name) },
-                            onClick = { viewModel.onPrioritySelected(priority); priorityExpanded = false }
-                        )
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                priorities.forEachIndexed { index, priority ->
+                    SegmentedButton(
+                        selected = selectedPriority == priority,
+                        onClick = { viewModel.onPrioritySelected(priority) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = priorities.size)
+                    ) {
+                        Text(priority.name)
                     }
                 }
+            }
             }
             Button(
                 onClick = viewModel::addReminder,
