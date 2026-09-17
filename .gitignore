@@ -16,5 +16,3 @@ captures
 !*.xcodeproj/project.xcworkspace/
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
-Claude
-REMINDER_APP_GUIDE.md
