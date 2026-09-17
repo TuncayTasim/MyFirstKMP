@@ -7,12 +7,12 @@ import kotlinx.coroutines.flow.Flow
 
 class RemindersRepositoryImplementation(private  val reminderDao: ReminderDao) :
     RemindersRepository {
-    override fun getAllDetailedReminders(): Flow<List<ReminderDao.DetailedReminder>> {
-        return reminderDao.getAllDetailedReminders()
+    override fun getAllDetailedReminders(userId: String): Flow<List<ReminderDao.DetailedReminder>> {
+        return reminderDao.getAllDetailedReminders(userId)
     }
 
-    override suspend fun getReminderById(id: Long): Reminder? {
-        return reminderDao.getById(id)
+    override suspend fun getReminderById(id: Long, userId: String): Reminder? {
+        return reminderDao.getById(id, userId)
     }
 
     override suspend fun addReminder(reminder: Reminder) {
@@ -27,7 +27,7 @@ class RemindersRepositoryImplementation(private  val reminderDao: ReminderDao) :
         return reminderDao.updateReminder(newReminder)
     }
 
-    override fun searchByTitle(query: String): Flow<List<Reminder>> {
-        return reminderDao.searchByTitle(query)
+    override fun searchByTitle(query: String, userId: String): Flow<List<Reminder>> {
+        return reminderDao.searchByTitle(query, userId)
     }
 }

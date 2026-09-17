@@ -1,12 +1,12 @@
 package com.example.myfirstkmp.data
 
 import androidx.room.TypeConverter
-import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 
 class Converters {
     @TypeConverter
-    fun fromLocalDate(date: LocalDate?): String? = date?.toString()
+    fun fromLocalDateTime(date: LocalDateTime?): String? = date?.toString()
 
     @TypeConverter
-    fun toLocalDate(value: String?): LocalDate? = value?.let { LocalDate.parse(it) }
+    fun toLocalDateTime(value: String?): LocalDateTime? = value?.let { LocalDateTime.parse(it) }
 }

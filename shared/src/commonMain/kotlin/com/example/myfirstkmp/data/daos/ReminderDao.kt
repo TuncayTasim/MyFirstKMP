@@ -12,26 +12,26 @@ import com.example.myfirstkmp.data.models.Category
 import com.example.myfirstkmp.data.models.Priority
 import com.example.myfirstkmp.data.models.Reminder
 import kotlinx.coroutines.flow.Flow
-import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 
 @Dao
 interface ReminderDao {
     @Query("""
-        SELECT * FROM reminders
+        SELECT * FROM reminders WHERE userId = :userId
     """)
-    fun getAllReminders(): Flow<List<Reminder>>
+    fun getAllReminders(userId: String): Flow<List<Reminder>>
 
-    @Query("SELECT * FROM reminders WHERE id = :id")
-    suspend fun getById(id: Long): Reminder?
+    @Query("SELECT * FROM reminders WHERE id = :id AND userId = :userId")
+    suspend fun getById(id: Long, userId: String): Reminder?
 
-    @Query("SELECT * FROM reminders where title LIKE '%' || :title || '%' ORDER BY id")
-    fun searchByTitle(title: String): Flow<List<Reminder>>
+    @Query("SELECT * FROM reminders where userId = :userId AND title LIKE '%' || :title || '%' ORDER BY id")
+    fun searchByTitle(title: String, userId: String): Flow<List<Reminder>>
 
-    @Query("SELECT * FROM reminders WHERE priorityId = :priorityId ORDER BY dueDate ASC")
-    fun filterByPriority(priorityId: Long): Flow<List<Reminder>>
+    @Query("SELECT * FROM reminders WHERE userId = :userId AND priorityId = :priorityId ORDER BY dueDate ASC")
+    fun filterByPriority(priorityId: Long, userId: String): Flow<List<Reminder>>
 
-    @Query("SELECT * FROM reminders WHERE dueDate > :today AND isDone = 0 ORDER BY dueDate ASC")
-    fun getOverdue(today: LocalDate): Flow<List<Reminder>>
+    @Query("SELECT * FROM reminders WHERE userId = :userId AND dueDate > :now AND isDone = 0 ORDER BY dueDate ASC")
+    fun getOverdue(now: LocalDateTime, userId: String): Flow<List<Reminder>>
     @Insert
     suspend fun insertReminder(reminder: Reminder)
 
@@ -57,6 +57,6 @@ interface ReminderDao {
     )
 
     @Transaction
-    @Query("""    SELECT r.* FROM reminders r    LEFT JOIN categories c ON r.categoryId = c.id  LEFT JOIN priorities p ON r.priorityId = p.id   ORDER BY r.id DESC""")
-    fun getAllDetailedReminders(): Flow<List<DetailedReminder>>
+    @Query("""    SELECT r.* FROM reminders r    LEFT JOIN categories c ON r.categoryId = c.id  LEFT JOIN priorities p ON r.priorityId = p.id WHERE userId = :userId ORDER BY r.id DESC""")
+    fun getAllDetailedReminders(userId: String): Flow<List<DetailedReminder>>
 }

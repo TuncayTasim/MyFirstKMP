@@ -17,7 +17,7 @@ import com.example.myfirstkmp.data.models.Reminder
 import com.example.myfirstkmp.helpers.Constants
 import kotlinx.coroutines.Dispatchers
 
-@Database(entities = [Reminder::class, Category::class, Priority::class], version = 1, exportSchema = true)
+@Database(entities = [Reminder::class, Category::class, Priority::class], version = 3, exportSchema = true)
 @ConstructedBy(ReminderDatabaseConstructor::class)
 @TypeConverters(Converters::class)
 abstract class ReminderDatabase : RoomDatabase() {

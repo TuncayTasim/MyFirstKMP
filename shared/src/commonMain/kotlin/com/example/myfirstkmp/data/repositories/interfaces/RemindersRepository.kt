@@ -5,11 +5,11 @@ import com.example.myfirstkmp.data.models.Reminder
 import kotlinx.coroutines.flow.Flow
 
 interface RemindersRepository {
-    fun getAllDetailedReminders(): Flow<List<ReminderDao.DetailedReminder>>
-    suspend fun getReminderById(id: Long): Reminder?
+    fun getAllDetailedReminders(userId: String): Flow<List<ReminderDao.DetailedReminder>>
+    suspend fun getReminderById(id: Long, userId: String): Reminder?
     suspend fun addReminder(reminder: Reminder)
     suspend fun deleteReminder(reminder: Reminder)
     suspend fun updateReminder(newReminder: Reminder)
 
-    fun searchByTitle(query: String): Flow<List<Reminder>>
+    fun searchByTitle(query: String, userId: String): Flow<List<Reminder>>
 }

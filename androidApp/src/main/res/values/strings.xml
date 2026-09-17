@@ -3,7 +3,7 @@
     <string name="add_reminder_page_title">Add Reminder</string>
     <string name="new_reminder">New reminder</string>
     <string name="description">Description</string>
-    <string name="due_date_format">Due date (YYYY-MM-DD)</string>
+    <string name="due_date_time_format">Due date/time</string>
     <string name="category_label">Category:</string>
     <string name="choose_category">Choose category</string>
     <string name="none">None</string>

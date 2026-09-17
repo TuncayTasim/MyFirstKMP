@@ -1,7 +1,6 @@
 package com.example.myfirstkmp.views
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,9 +13,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -29,9 +32,13 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.myfirstkmp.helpers.EnumConverter
 import com.example.myfirstkmp.R
@@ -55,19 +62,51 @@ fun HomeScreen(
             CenterAlignedTopAppBar(
                 title = { Text(text = stringResource(R.string.home_page_title)) },
                 actions = {
-                    Box(modifier = Modifier.clickable { viewModel.toggleDarkMode() }.padding(AppDimensions.paddingLarge)) {
-                        Text(if (isDarkMode) stringResource(R.string.light_mode_icon) else stringResource(R.string.dark_mode_icon))
-                    }
-                    if (authViewModel != null) {
-                        IconButton(onClick = {
-                            authViewModel.signOut()
-                            navController.navigate("login") {
-                                popUpTo("home") { inclusive = true }
-                            }
-                        }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                                contentDescription = "Sign Out"
+                    var expanded by remember { mutableStateOf(false) }
+
+                    Box(
+                        modifier = Modifier
+                            .padding(16.dp)
+                    ) {
+                        IconButton(onClick = { expanded = !expanded }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "More options")
+                        }
+                        DropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Sign Out") },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Outlined.Person,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    if (authViewModel != null) {
+                                        authViewModel.signOut()
+                                        navController.navigate("login") {
+                                            popUpTo("home") { inclusive = true }
+
+                                        }
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (isDarkMode) "Light Mode"
+                                        else "Dark Mode"
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Outlined.DarkMode,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = { viewModel.toggleDarkMode() }
                             )
                         }
                     }
@@ -95,7 +134,9 @@ fun HomeScreen(
                     viewModel.updateSearchQuery(newQuery)
                 },
                 label = { Text(text = stringResource(R.string.search_reminders)) },
-                modifier = Modifier.padding(AppDimensions.paddingSmall).fillMaxWidth(),
+                modifier = Modifier
+                    .padding(AppDimensions.paddingSmall)
+                    .fillMaxWidth(),
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = {
@@ -110,10 +151,19 @@ fun HomeScreen(
             LazyColumn {
                 items(reminders, key = { it.id }) { reminder ->
                     Row(
-                        modifier = Modifier.padding(AppDimensions.paddingSmall).fillMaxWidth()
+                        modifier = Modifier
+                            .padding(AppDimensions.paddingSmall)
+                            .fillMaxWidth()
                             .padding(vertical = AppDimensions.paddingMedium)
-                            .border(AppDimensions.borderMedium, MaterialTheme.colorScheme.primary, shape = CircleShape)
-                            .padding(horizontal = AppDimensions.paddingExtraSmall, vertical = AppDimensions.paddingSmall),
+                            .border(
+                                AppDimensions.borderMedium,
+                                MaterialTheme.colorScheme.primary,
+                                shape = CircleShape
+                            )
+                            .padding(
+                                horizontal = AppDimensions.paddingExtraSmall,
+                                vertical = AppDimensions.paddingSmall
+                            ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(
@@ -152,7 +202,10 @@ fun HomeScreen(
                                     shape = CircleShape
                                 )
                         ) {
-                            Text(stringResource(R.string.update), fontSize = AppDimensions.fontSizeSmall)
+                            Text(
+                                stringResource(R.string.update),
+                                fontSize = AppDimensions.fontSizeSmall
+                            )
                         }
                         TextButton(
                             onClick = { viewModel.deleteReminder(reminder) }, modifier = Modifier
@@ -164,7 +217,10 @@ fun HomeScreen(
                                     shape = CircleShape
                                 )
                         ) {
-                            Text(stringResource(R.string.delete), fontSize = AppDimensions.fontSizeSmall)
+                            Text(
+                                stringResource(R.string.delete),
+                                fontSize = AppDimensions.fontSizeSmall
+                            )
                         }
                     }
                 }

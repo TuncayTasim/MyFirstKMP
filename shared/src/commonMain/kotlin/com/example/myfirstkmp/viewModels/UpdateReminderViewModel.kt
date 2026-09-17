@@ -6,22 +6,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
 import com.example.myfirstkmp.data.models.Category
 import com.example.myfirstkmp.data.models.Priority
+import com.example.myfirstkmp.data.repositories.interfaces.AuthRepository
 import com.example.myfirstkmp.data.repositories.interfaces.CategoriesRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import com.example.myfirstkmp.helpers.Constants
 import com.example.myfirstkmp.data.repositories.interfaces.RemindersRepository
 import com.example.myfirstkmp.data.repositories.interfaces.PrioritiesRepository
+import kotlinx.datetime.LocalDateTime
 
 class UpdateReminderViewModel(
     private val repository: RemindersRepository,
     private val categoryRepository: CategoriesRepository,
-    private val priorityRepository: PrioritiesRepository
+    private val priorityRepository: PrioritiesRepository,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
-
     private val _title = MutableStateFlow(Constants.EMPTY_STRING)
     val title: StateFlow<String> = _title.asStateFlow()
 
@@ -54,7 +55,8 @@ class UpdateReminderViewModel(
     fun loadReminder(id: Long) {
         reminderId = id
         viewModelScope.launch {
-            val reminder = repository.getReminderById(id)
+            val _currentUserId = authRepository.currentUser?.uid ?: ""
+            val reminder = repository.getReminderById(id, _currentUserId)
             reminder?.let {
                 _title.value = it.title
                 _description.value = it.description
@@ -88,13 +90,14 @@ class UpdateReminderViewModel(
     fun updateReminder() {
         if (_title.value.isBlank()) return
         viewModelScope.launch {
+            val _currentUserId = authRepository.currentUser?.uid ?: ""
             _isLoading.value = true
             try {
                 val parsedDate = _dueDateText.value.trim()
                     .takeIf { it.isNotEmpty() }
-                    ?.let { text -> runCatching { LocalDate.parse(text) }.getOrNull() }
+                    ?.let { text -> runCatching { LocalDateTime.parse(text) }.getOrNull() }
 
-                val reminder = repository.getReminderById(reminderId) ?: return@launch
+                val reminder = repository.getReminderById(reminderId, _currentUserId) ?: return@launch
                 repository.updateReminder(
                     reminder.copy(
                         title = _title.value,

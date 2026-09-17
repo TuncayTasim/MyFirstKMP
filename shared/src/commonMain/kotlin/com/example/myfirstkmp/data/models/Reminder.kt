@@ -3,7 +3,7 @@ package com.example.myfirstkmp.data.models
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
-import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 
 @Entity(
     tableName = "reminders",
@@ -25,9 +25,10 @@ import kotlinx.datetime.LocalDate
 data class Reminder(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+    val userId: String,
     val title: String,
     val description: String = "",
-    val dueDate: LocalDate? = null,
+    val dueDate: LocalDateTime? = null,
     val isDone: Boolean = false,
     val priorityId: Long? = null,
     val categoryId: Long? = null

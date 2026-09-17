@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
@@ -28,8 +29,10 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -69,6 +72,12 @@ fun UpdateReminderScreen(
 
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
+
+    var showTimePicker by remember { mutableStateOf(false) }
+    val timePickerState = rememberTimePickerState()
+
+    var pickedDate by remember { mutableStateOf("") }
+
 
 
     LaunchedEffect(success) {
@@ -112,7 +121,7 @@ fun UpdateReminderScreen(
             TextField(
                 value = newDueDateText,
                 onValueChange = viewModel::onDueDateChange,
-                label = { Text(stringResource(R.string.due_date_format)) },
+                label = { Text(stringResource(R.string.due_date_time_format)) },
                 trailingIcon = {
                     IconButton(onClick = { showDatePicker = true }) {
                         Icon(
@@ -129,30 +138,44 @@ fun UpdateReminderScreen(
                 DatePickerDialog(
                     onDismissRequest = { showDatePicker = false },
                     confirmButton = {
-                        TextButton(
-                            onClick = {
-                                datePickerState.selectedDateMillis?.let { millis ->
-                                    val dateString = Instant.ofEpochMilli(millis)
-                                        .atZone(ZoneOffset.UTC)
-                                        .toLocalDate()
-                                        .toString()
-                                    viewModel.onDueDateChange(dateString)
-                                }
-                                showDatePicker = false
+                        TextButton(onClick = {
+                            datePickerState.selectedDateMillis?.let { millis ->
+                                pickedDate = Instant.ofEpochMilli(millis)
+                                    .atZone(ZoneOffset.UTC)
+                                    .toLocalDate()
+                                    .toString()
                             }
-                        ) {
-                            Text("OK")
-                        }
+                            showDatePicker = false
+                            showTimePicker = true
+                        }) { Text("OK") }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showDatePicker = false }) {
-                            Text("Cancel")
-                        }
+                        TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
                     }
                 ) {
                     DatePicker(state = datePickerState)
                 }
             }
+
+            if (showTimePicker) {
+                AlertDialog(
+                    onDismissRequest = { showTimePicker = false },
+                    title = { Text("Select time") },
+                    text = { TimePicker(state = timePickerState) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            val time =
+                                "%02d:%02d".format(timePickerState.hour, timePickerState.minute)
+                            viewModel.onDueDateChange("${pickedDate}T${time}")  // "2026-09-16T17:30"
+                            showTimePicker = false
+                        }) { Text("OK") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
+                    }
+                )
+            }
+
             Row(modifier = Modifier.padding(AppDimensions.paddingSmall))
             {
                 ExposedDropdownMenuBox(
