@@ -72,7 +72,6 @@ fun App(database: ReminderDatabase) {
                 composable(route = "home") {
                     HomeScreen(
                         viewModel = homeViewModel,
-                        authViewModel = authViewModel,
                         navController = navController
                     )
                 }

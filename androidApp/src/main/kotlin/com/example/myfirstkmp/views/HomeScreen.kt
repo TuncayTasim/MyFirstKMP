@@ -2,6 +2,7 @@ package com.example.myfirstkmp.views
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -44,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.myfirstkmp.R
+import com.example.myfirstkmp.data.models.Reminder
 import com.example.myfirstkmp.viewModels.AuthViewModel
 import com.example.myfirstkmp.viewModels.RemindersViewModel
 import com.example.myfirstkmp.views.theme.AppDimensions
@@ -52,12 +55,37 @@ import com.example.myfirstkmp.views.theme.AppDimensions
 @Composable
 fun HomeScreen(
     viewModel: RemindersViewModel,
-    authViewModel: AuthViewModel? = null,
     navController: NavController,
 ) {
     val reminders by viewModel.detailedReminders.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
-    val isDarkMode by viewModel.isDarkMode.collectAsState()
+
+    var reminderToDelete by remember{mutableStateOf<Reminder?>(null)}
+
+    reminderToDelete?.let { reminder ->
+        AlertDialog(
+            onDismissRequest = { reminderToDelete = null }, // Closes dialog on outside tap
+            title = { Text("Delete Reminder") },
+            text = { Text("Are you sure you want to delete '${reminder.title}'?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteReminder(reminder)
+                        reminderToDelete = null // Hide dialog after deleting
+                    }
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { reminderToDelete = null } // Hide dialog on cancel
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -126,14 +154,15 @@ fun HomeScreen(
                                 MaterialTheme.colorScheme.primary,
                                 shape = CircleShape
                             )
-                            .clickable(
-                                onClick = { navController.navigate("updateReminder/${reminder.reminder.id}") }
+                            .combinedClickable(
+                                onClick = { navController.navigate("updateReminder/${reminder.reminder.id}")},
+                                onLongClick = { reminderToDelete = reminder.reminder }
                             )
                             .padding(
                                 horizontal = AppDimensions.paddingExtraSmall,
                                 vertical = AppDimensions.paddingSmall
                             ),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(
                             checked = reminder.reminder.isDone,
@@ -157,21 +186,6 @@ fun HomeScreen(
                             Text(
                                 "Category: ${reminder.category?.name}",
                                 style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                        TextButton(
-                            onClick = { viewModel.deleteReminder(reminder.reminder) }, modifier = Modifier
-                                .size(AppDimensions.buttonSize)
-                                .padding(AppDimensions.paddingExtraSmall)
-                                .border(
-                                    AppDimensions.borderThin,
-                                    MaterialTheme.colorScheme.primary,
-                                    shape = CircleShape
-                                )
-                        ) {
-                            Text(
-                                stringResource(R.string.delete),
-                                fontSize = AppDimensions.fontSizeSmall
                             )
                         }
                     }
