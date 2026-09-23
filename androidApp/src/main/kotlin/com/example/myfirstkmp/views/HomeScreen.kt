@@ -1,6 +1,7 @@
 package com.example.myfirstkmp.views
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -40,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.myfirstkmp.helpers.EnumConverter
 import com.example.myfirstkmp.R
 import com.example.myfirstkmp.viewModels.AuthViewModel
 import com.example.myfirstkmp.viewModels.RemindersViewModel
@@ -53,7 +55,7 @@ fun HomeScreen(
     authViewModel: AuthViewModel? = null,
     navController: NavController,
 ) {
-    val reminders by viewModel.reminders.collectAsState()
+    val reminders by viewModel.detailedReminders.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val isDarkMode by viewModel.isDarkMode.collectAsState()
 
@@ -61,65 +63,29 @@ fun HomeScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(text = stringResource(R.string.home_page_title)) },
-                actions = {
-                    var expanded by remember { mutableStateOf(false) }
-
-                    Box(
-                        modifier = Modifier
-                            .padding(16.dp)
+            )
+        },
+        bottomBar = {
+            BottomAppBar(
+                modifier = Modifier.fillMaxWidth(),
+                content = {
+                    Button(
+                        onClick = { navController.navigate("archive") },
+                        modifier = Modifier.padding(AppDimensions.paddingSmall).weight(1f)
+                    ) { Text("Archive")}
+                    Button(
+                        onClick = { navController.navigate("settings") },
+                        modifier = Modifier.padding(AppDimensions.paddingSmall).weight(1f)
+                    ) { Text("Settings")}
+                    FloatingActionButton(
+                        onClick = { navController.navigate("addReminder") },
+                        shape = CircleShape,
+                        modifier = Modifier.padding(AppDimensions.paddingSmall)
                     ) {
-                        IconButton(onClick = { expanded = !expanded }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More options")
-                        }
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Sign Out") },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Outlined.Person,
-                                        contentDescription = null
-                                    )
-                                },
-                                onClick = {
-                                    if (authViewModel != null) {
-                                        authViewModel.signOut()
-                                        navController.navigate("login") {
-                                            popUpTo("home") { inclusive = true }
-
-                                        }
-                                    }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        if (isDarkMode) "Light Mode"
-                                        else "Dark Mode"
-                                    )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Outlined.DarkMode,
-                                        contentDescription = null
-                                    )
-                                },
-                                onClick = { viewModel.toggleDarkMode() }
-                            )
-                        }
+                        Text(stringResource(R.string.add_button))
                     }
                 }
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { navController.navigate("addReminder") },
-                shape = CircleShape
-            ) {
-                Text(stringResource(R.string.add_button))
-            }
         }
     ) { paddingValues ->
         Column(
@@ -149,7 +115,7 @@ fun HomeScreen(
             )
 
             LazyColumn {
-                items(reminders, key = { it.id }) { reminder ->
+                items(reminders, key = { it.reminder.id }) { reminder ->
                     Row(
                         modifier = Modifier
                             .padding(AppDimensions.paddingSmall)
@@ -160,6 +126,9 @@ fun HomeScreen(
                                 MaterialTheme.colorScheme.primary,
                                 shape = CircleShape
                             )
+                            .clickable(
+                                onClick = { navController.navigate("updateReminder/${reminder.reminder.id}") }
+                            )
                             .padding(
                                 horizontal = AppDimensions.paddingExtraSmall,
                                 vertical = AppDimensions.paddingSmall
@@ -167,48 +136,31 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(
-                            checked = reminder.isDone,
-                            onCheckedChange = { viewModel.toggleDone(reminder) },
+                            checked = reminder.reminder.isDone,
+                            onCheckedChange = { viewModel.toggleDone(reminder.reminder) },
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(reminder.title)
-                            if (reminder.description.isNotBlank()) {
+                            Text(reminder.reminder.title)
+                            if (reminder.reminder.description.isNotBlank()) {
                                 Text(
-                                    reminder.description,
+                                    reminder.reminder.description,
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
                             Text(
-                                "Priority: ${EnumConverter.getReminderPriority(reminder.priorityId)}",
+                                "Priority: ${reminder.priority?.name}",
                                 style = MaterialTheme.typography.bodySmall
                             )
-                            reminder.dueDate?.let { date ->
+                            reminder.reminder.dueDate?.let { date ->
                                 Text("Due: $date", style = MaterialTheme.typography.bodySmall)
                             }
                             Text(
-                                "Category: ${EnumConverter.getReminderCategory(reminder.categoryId)}",
+                                "Category: ${reminder.category?.name}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
-
                         TextButton(
-                            onClick = { navController.navigate("updateReminder/${reminder.id}") },
-                            modifier = Modifier
-                                .size(AppDimensions.buttonSize)
-                                .padding(AppDimensions.paddingExtraSmall)
-                                .border(
-                                    AppDimensions.borderThin,
-                                    MaterialTheme.colorScheme.primary,
-                                    shape = CircleShape
-                                )
-                        ) {
-                            Text(
-                                stringResource(R.string.update),
-                                fontSize = AppDimensions.fontSizeSmall
-                            )
-                        }
-                        TextButton(
-                            onClick = { viewModel.deleteReminder(reminder) }, modifier = Modifier
+                            onClick = { viewModel.deleteReminder(reminder.reminder) }, modifier = Modifier
                                 .size(AppDimensions.buttonSize)
                                 .padding(AppDimensions.paddingExtraSmall)
                                 .border(

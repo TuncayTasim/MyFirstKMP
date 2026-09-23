@@ -21,8 +21,10 @@ import com.example.myfirstkmp.viewModels.AuthViewModel
 import com.example.myfirstkmp.viewModels.RemindersViewModel
 import com.example.myfirstkmp.viewModels.UpdateReminderViewModel
 import com.example.myfirstkmp.views.AddReminderScreen
+import com.example.myfirstkmp.views.ArchiveScreen
 import com.example.myfirstkmp.views.HomeScreen
 import com.example.myfirstkmp.views.LoginScreen
+import com.example.myfirstkmp.views.SettingsScreen
 import com.example.myfirstkmp.views.UpdateReminderScreen
 import com.example.myfirstkmp.views.theme.darkColorScheme
 import com.example.myfirstkmp.views.theme.lightColorScheme
@@ -72,6 +74,19 @@ fun App(database: ReminderDatabase) {
                         viewModel = homeViewModel,
                         authViewModel = authViewModel,
                         navController = navController
+                    )
+                }
+                composable(route = "archive") {
+                    ArchiveScreen(
+                        viewModel = homeViewModel,
+                        navController = navController
+                    )
+                }
+                composable(route = "settings") {
+                    SettingsScreen(
+                        viewModel = homeViewModel,
+                        navController = navController,
+                        authViewModel = authViewModel
                     )
                 }
                 composable(route = "addReminder") {

@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface RemindersRepository {
     fun getAllDetailedReminders(userId: String): Flow<List<ReminderDao.DetailedReminder>>
+    fun getAllArchivedReminders(userId: String): Flow<List<ReminderDao.DetailedReminder>>
     suspend fun getReminderById(id: Long, userId: String): Reminder?
     suspend fun addReminder(reminder: Reminder)
     suspend fun deleteReminder(reminder: Reminder)

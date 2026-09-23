@@ -27,16 +27,21 @@ class RemindersViewModel(private val repository: RemindersRepository, private va
     private val _searchQuery = MutableStateFlow(Constants.EMPTY_STRING)
     val searchQuery: StateFlow<String> = _searchQuery
 
-    val reminders: StateFlow<List<Reminder>> = combine(_searchQuery, authRepository.authState) { query, user -> Pair(query, user)}
+    val archivedReminders: StateFlow<List<ReminderDao.DetailedReminder>> = combine(_searchQuery, authRepository.authState) { query, user -> Pair(query, user)}
         .flatMapLatest { (query, user) ->
-            val userId = user?.uid ?: ""
+            val _currentUserId = user?.uid ?: ""
             if (query.isBlank()) {
-                repository.getAllDetailedReminders(userId)
-                    .map { detailedReminders ->
-                        detailedReminders.map { it.reminder }
-                    }
+                repository.getAllArchivedReminders(_currentUserId)
             } else {
-                repository.searchByTitle(query, userId)
+                repository.searchByTitle(query, _currentUserId).map { reminders ->
+                    reminders.map { reminder ->
+                        ReminderDao.DetailedReminder(
+                            reminder = reminder,
+                            category = null,
+                            priority = null
+                        )
+                    }
+                }
             }
         }
         .stateIn(
@@ -44,7 +49,6 @@ class RemindersViewModel(private val repository: RemindersRepository, private va
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = emptyList()
         )
-
     val detailedReminders: StateFlow<List<ReminderDao.DetailedReminder>> = combine(_searchQuery, authRepository.authState) { query, user -> Pair(query, user)}
         .flatMapLatest { (query, user) ->
             val _currentUserId = user?.uid ?: ""
