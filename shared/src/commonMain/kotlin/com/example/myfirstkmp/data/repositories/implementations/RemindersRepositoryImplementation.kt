@@ -11,6 +11,10 @@ class RemindersRepositoryImplementation(private  val reminderDao: ReminderDao) :
         return reminderDao.getAllDetailedReminders(userId)
     }
 
+    override fun getAllArchivedReminders(userId: String): Flow<List<ReminderDao.DetailedReminder>> {
+        return reminderDao.getAllArchivedReminders(userId)
+    }
+
     override suspend fun getReminderById(id: Long, userId: String): Reminder? {
         return reminderDao.getById(id, userId)
     }

@@ -2,7 +2,10 @@ package com.example.myfirstkmp.views.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple = Color(0xFF6200EE)
-val LightPurple = Color(0xFFBB86FC)
-val Cyan = Color(0xFF03DAC6)
-val Black = Color(0xFF1F1F1F)
+object Palette {
+    val DarkSpaceBlue = Color(0xFF2D3142)
+    val SlateGray = Color(0xFF4F5D75)
+    val SilverGray = Color(0xFFBFC0C0)
+    val White = Color(0xFFFFFFFF)
+    val CoralOrange = Color(0xFFEF8354)
+}
