@@ -1,7 +1,7 @@
 package com.example.myfirstkmp.views.theme
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 object AppDimensions {
     val paddingExtraSmall = 4.dp
@@ -12,9 +12,11 @@ object AppDimensions {
     val borderThin = 1.dp
     val borderMedium = 2.dp
 
-    val spacerHeight = 8.dp
-    val buttonSize = 74.dp
-    val progressIndicatorSize = 24.dp
+    val cornerRadiusLarge = 16.dp
+    val elevationDefault = 4.dp
 
-    val fontSizeSmall = 12.sp
+    val spacerHeight = 8.dp
+    val progressIndicatorSize = 24.dp
 }
+
+val LocalAppDimensions = staticCompositionLocalOf { AppDimensions }

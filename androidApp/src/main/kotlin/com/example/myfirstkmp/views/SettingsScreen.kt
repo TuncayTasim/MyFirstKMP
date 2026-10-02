@@ -26,11 +26,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
+import com.example.myfirstkmp.R
 import com.example.myfirstkmp.viewModels.AuthViewModel
 import com.example.myfirstkmp.viewModels.RemindersViewModel
-import com.example.myfirstkmp.views.theme.AppDimensions
+import com.example.myfirstkmp.views.theme.LocalAppDimensions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,16 +41,17 @@ fun SettingsScreen(
     navController: NavController,
 ) {
     val isDarkMode by viewModel.isDarkMode.collectAsState()
+    val appDimensions = LocalAppDimensions.current
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Settings") },
+                title = { Text(stringResource(R.string.settings)) },
                 navigationIcon = {
                     IconButton(onClick = navController::popBackStack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 }
@@ -58,29 +60,29 @@ fun SettingsScreen(
     ) { paddingValues ->
         Column(
             modifier = Modifier
-                .padding(top = paddingValues.calculateTopPadding())
-                .padding(horizontal = AppDimensions.paddingMedium)
+                .padding(paddingValues)
+                .padding(horizontal = appDimensions.paddingMedium)
         ) {
-            Spacer(modifier = Modifier.height(AppDimensions.spacerHeight))
+            Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = AppDimensions.paddingSmall),
+                    .padding(vertical = appDimensions.paddingSmall),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AppDimensions.paddingSmall)
+                    horizontalArrangement = Arrangement.spacedBy(appDimensions.paddingSmall)
                 ) {
                     Icon(
                         imageVector = if (isDarkMode) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
-                        contentDescription = "Dark mode icon",
+                        contentDescription = stringResource(R.string.dark_mode_icon_cd),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Dark Mode",
+                        text = stringResource(R.string.dark_mode),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -93,16 +95,16 @@ fun SettingsScreen(
             }
 
             HorizontalDivider(
-                thickness = 1.dp,
-                modifier = Modifier.padding(vertical = AppDimensions.paddingSmall)
+                thickness = appDimensions.borderThin,
+                modifier = Modifier.padding(vertical = appDimensions.paddingSmall)
             )
 
             Button(
                 onClick = { authViewModel?.signOut() },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = AppDimensions.paddingSmall),
-                content = { Text("Sign Out") }
+                    .padding(vertical = appDimensions.paddingSmall),
+                content = { Text(stringResource(R.string.sign_out)) }
             )
         }
     }

@@ -43,4 +43,28 @@
     <string name="sign_in">Sign In</string>
     <string name="already_have_account">Already have an account? Sign In</string>
     <string name="dont_have_account">Don\'t have an account? Sign Up</string>
+
+    <!-- ArchiveScreen strings -->
+    <string name="archive_page_title">Archives</string>
+    <string name="delete_reminder_title">Delete Reminder</string>
+    <string name="delete_reminder_confirmation">Are you sure you want to delete \'%1$s\'?</string>
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="priority_prefix">Priority: %1$s</string>
+    <string name="due_prefix_format">Due: %1$s</string>
+    <string name="category_prefix">Category: %1$s</string>
+
+    <!-- SettingsScreen strings -->
+    <string name="settings">Settings</string>
+    <string name="dark_mode_icon_cd">Dark mode icon</string>
+    <string name="dark_mode">Dark Mode</string>
+    <string name="sign_out">Sign Out</string>
+
+    <!-- HomeScreen strings -->
+    <string name="archive">Archive</string>
+
+    <!-- General dialog strings -->
+    <string name="ok">OK</string>
+    <string name="select_time">Select time</string>
+    <string name="category">Category</string>
 </resources>

@@ -17,11 +17,14 @@ import com.example.myfirstkmp.data.repositories.interfaces.RemindersRepository
 import com.example.myfirstkmp.data.repositories.interfaces.PrioritiesRepository
 import kotlinx.datetime.LocalDateTime
 
+import com.example.myfirstkmp.services.notifications.NotificationScheduler
+
 class UpdateReminderViewModel(
     private val repository: RemindersRepository,
     private val categoryRepository: CategoriesRepository,
     private val priorityRepository: PrioritiesRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val notificationScheduler: NotificationScheduler
 ) : ViewModel() {
     private val _title = MutableStateFlow(Constants.EMPTY_STRING)
     val title: StateFlow<String> = _title.asStateFlow()
@@ -98,15 +101,21 @@ class UpdateReminderViewModel(
                     ?.let { text -> runCatching { LocalDateTime.parse(text) }.getOrNull() }
 
                 val reminder = repository.getReminderById(reminderId, _currentUserId) ?: return@launch
-                repository.updateReminder(
-                    reminder.copy(
-                        title = _title.value,
-                        description = _description.value,
-                        dueDate = parsedDate,
-                        priorityId = _priority.value?.id,
-                        categoryId = _category.value?.id
-                    )
+                val reminderToUpdate = reminder.copy(
+                    title = _title.value,
+                    description = _description.value,
+                    dueDate = parsedDate,
+                    priorityId = _priority.value?.id,
+                    categoryId = _category.value?.id
                 )
+                repository.updateReminder(reminderToUpdate)
+                
+                if (reminderToUpdate.dueDate != null) {
+                    notificationScheduler.schedule(reminderToUpdate)
+                } else {
+                    notificationScheduler.cancel(reminderToUpdate.id)
+                }
+                
                 _updateSuccess.value = true
             } finally {
                 _isLoading.value = false

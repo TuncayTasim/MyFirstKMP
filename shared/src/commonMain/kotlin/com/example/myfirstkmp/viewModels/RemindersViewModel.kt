@@ -7,6 +7,7 @@ import com.example.myfirstkmp.data.daos.ReminderDao
 import com.example.myfirstkmp.data.repositories.interfaces.AuthRepository
 import com.example.myfirstkmp.data.repositories.interfaces.RemindersRepository
 import com.example.myfirstkmp.helpers.Constants
+import com.example.myfirstkmp.helpers.isOverdue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,9 +18,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.collections.emptyList
+import com.example.myfirstkmp.services.notifications.NotificationScheduler
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class RemindersViewModel(private val repository: RemindersRepository, private val authRepository: AuthRepository) : ViewModel() {
+class RemindersViewModel(
+    private val repository: RemindersRepository, 
+    private val authRepository: AuthRepository,
+    private val notificationScheduler: NotificationScheduler
+) : ViewModel() {
 
     private val _isDarkMode = MutableStateFlow(false)
     val isDarkMode: StateFlow<Boolean> = _isDarkMode
@@ -73,13 +79,20 @@ class RemindersViewModel(private val repository: RemindersRepository, private va
         )
     fun toggleDone(reminder: Reminder) {
         viewModelScope.launch {
-            repository.updateReminder(reminder.copy(isDone = !reminder.isDone))
+            val updatedReminder = reminder.copy(isDone = !reminder.isDone)
+            repository.updateReminder(updatedReminder)
+            if (updatedReminder.isDone) {
+                notificationScheduler.cancel(updatedReminder.id)
+            } else if (updatedReminder.dueDate != null) {
+                notificationScheduler.schedule(updatedReminder)
+            }
         }
     }
 
     fun deleteReminder(reminder: Reminder) {
         viewModelScope.launch {
             repository.deleteReminder(reminder)
+            notificationScheduler.cancel(reminder.id)
         }
     }
 
@@ -89,5 +102,9 @@ class RemindersViewModel(private val repository: RemindersRepository, private va
 
     fun toggleDarkMode() {
         _isDarkMode.value = !_isDarkMode.value
+    }
+
+    fun isReminderOverdue(reminder: Reminder, currentTimeMillis: Long): Boolean {
+        return reminder.isOverdue(currentTimeMillis)
     }
 }

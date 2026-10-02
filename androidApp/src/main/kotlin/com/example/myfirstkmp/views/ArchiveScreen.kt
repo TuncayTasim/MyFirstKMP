@@ -1,18 +1,15 @@
 package com.example.myfirstkmp.views
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
@@ -23,9 +20,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,7 +37,7 @@ import androidx.navigation.NavController
 import com.example.myfirstkmp.R
 import com.example.myfirstkmp.data.models.Reminder
 import com.example.myfirstkmp.viewModels.RemindersViewModel
-import com.example.myfirstkmp.views.theme.AppDimensions
+import com.example.myfirstkmp.views.theme.LocalAppDimensions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,11 +50,13 @@ fun ArchiveScreen(
 
     var reminderToDelete by remember { mutableStateOf<Reminder?>(null) }
 
+    val appDimensions = LocalAppDimensions.current
+
     reminderToDelete?.let { reminder ->
         AlertDialog(
             onDismissRequest = { reminderToDelete = null }, // Closes dialog on outside tap
-            title = { Text("Delete Reminder") },
-            text = { Text("Are you sure you want to delete '${reminder.title}'?") },
+            title = { Text(stringResource(R.string.delete_reminder_title)) },
+            text = { Text(stringResource(R.string.delete_reminder_confirmation, reminder.title)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -64,14 +64,14 @@ fun ArchiveScreen(
                         reminderToDelete = null // Hide dialog after deleting
                     }
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { reminderToDelete = null } // Hide dialog on cancel
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -80,12 +80,12 @@ fun ArchiveScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Archives") },
+                title = { Text(stringResource(R.string.archive_page_title)) },
                 navigationIcon = {
                     IconButton(onClick = navController::popBackStack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 }
@@ -94,48 +94,57 @@ fun ArchiveScreen(
     ) { paddingValues ->
         Column(
             modifier = Modifier
-                .padding(top = paddingValues.calculateTopPadding())
+                .padding(paddingValues)
         ) {
-            Spacer(modifier = Modifier.height(AppDimensions.spacerHeight))
-
-            TextField(
-                value = searchQuery,
-                onValueChange = { newQuery ->
-                    viewModel.updateSearchQuery(newQuery)
-                },
-                label = { Text(text = stringResource(R.string.search_reminders)) },
-                modifier = Modifier
-                    .padding(AppDimensions.paddingSmall)
-                    .fillMaxWidth(),
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = {
-                            viewModel.updateSearchQuery("")
-                        }) {
-                            Text(stringResource(R.string.clear_search))
+            SearchBar(
+                inputField = {
+                    SearchBarDefaults.InputField(
+                        query = searchQuery,
+                        onQueryChange = { newQuery ->
+                            viewModel.updateSearchQuery(newQuery)
+                        },
+                        onSearch = {},
+                        expanded = false,
+                        onExpandedChange = {},
+                        placeholder = { Text(text = stringResource(R.string.search_reminders)) },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = {
+                                    viewModel.updateSearchQuery("")
+                                }) {
+                                    Text(stringResource(R.string.clear_search))
+                                }
+                            }
                         }
-                    }
-                }
+                    )
+                },
+                expanded = false,
+                onExpandedChange = {},
+                modifier = Modifier
+                    .padding(appDimensions.paddingSmall)
+                    .fillMaxWidth(),
+                windowInsets = WindowInsets(0),
+                content = {}
             )
 
             LazyColumn {
                 items(reminders, key = { it.reminder.id }) { reminder ->
                     Row(
                         modifier = Modifier
-                            .padding(AppDimensions.paddingSmall)
+                            .padding(appDimensions.paddingSmall)
                             .fillMaxWidth()
-                            .padding(vertical = AppDimensions.paddingMedium)
+                            .padding(vertical = appDimensions.paddingMedium)
                             .border(
-                                AppDimensions.borderMedium,
+                                appDimensions.borderMedium,
                                 MaterialTheme.colorScheme.primary,
-                                shape = CircleShape
+                                shape = RoundedCornerShape(appDimensions.cornerRadiusLarge)
                             )
                             .combinedClickable(
                                 onClick = { navController.navigate("updateReminder/${reminder.reminder.id}") },
                                 onLongClick = { reminderToDelete = reminder.reminder })
                             .padding(
-                                horizontal = AppDimensions.paddingExtraSmall,
-                                vertical = AppDimensions.paddingSmall
+                                horizontal = appDimensions.paddingExtraSmall,
+                                vertical = appDimensions.paddingSmall
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -152,14 +161,14 @@ fun ArchiveScreen(
                                 )
                             }
                             Text(
-                                "Priority: ${reminder.priority?.name}",
+                                stringResource(R.string.priority_prefix, reminder.priority?.name ?: ""),
                                 style = MaterialTheme.typography.bodySmall
                             )
                             reminder.reminder.dueDate?.let { date ->
-                                Text("Due: $date", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.due_prefix_format, date), style = MaterialTheme.typography.bodySmall)
                             }
                             Text(
-                                "Category: ${reminder.category?.name}",
+                                stringResource(R.string.category_prefix, reminder.category?.name ?: ""),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }

@@ -1,55 +1,48 @@
 package com.example.myfirstkmp.views
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableLongStateOf
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.myfirstkmp.R
 import com.example.myfirstkmp.data.models.Reminder
-import com.example.myfirstkmp.viewModels.AuthViewModel
 import com.example.myfirstkmp.viewModels.RemindersViewModel
-import com.example.myfirstkmp.views.theme.AppDimensions
+import com.example.myfirstkmp.views.theme.LocalAppDimensions
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,13 +53,23 @@ fun HomeScreen(
     val reminders by viewModel.detailedReminders.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
 
+    val appDimensions = LocalAppDimensions.current
+
     var reminderToDelete by remember{mutableStateOf<Reminder?>(null)}
+
+    var currentTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(10_000.milliseconds)
+            currentTime = System.currentTimeMillis()
+        }
+    }
 
     reminderToDelete?.let { reminder ->
         AlertDialog(
             onDismissRequest = { reminderToDelete = null }, // Closes dialog on outside tap
-            title = { Text("Delete Reminder") },
-            text = { Text("Are you sure you want to delete '${reminder.title}'?") },
+            title = { Text(stringResource(R.string.delete_reminder_title)) },
+            text = { Text(stringResource(R.string.delete_reminder_confirmation, reminder.title)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -74,14 +77,14 @@ fun HomeScreen(
                         reminderToDelete = null // Hide dialog after deleting
                     }
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { reminderToDelete = null } // Hide dialog on cancel
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -99,16 +102,16 @@ fun HomeScreen(
                 content = {
                     Button(
                         onClick = { navController.navigate("archive") },
-                        modifier = Modifier.padding(AppDimensions.paddingSmall).weight(1f)
-                    ) { Text("Archive")}
+                        modifier = Modifier.padding(appDimensions.paddingSmall).weight(1f)
+                    ) { Text(stringResource(R.string.archive))}
                     Button(
                         onClick = { navController.navigate("settings") },
-                        modifier = Modifier.padding(AppDimensions.paddingSmall).weight(1f)
-                    ) { Text("Settings")}
+                        modifier = Modifier.padding(appDimensions.paddingSmall).weight(1f)
+                    ) { Text(stringResource(R.string.settings))}
                     FloatingActionButton(
                         onClick = { navController.navigate("addReminder") },
                         shape = CircleShape,
-                        modifier = Modifier.padding(AppDimensions.paddingSmall)
+                        modifier = Modifier.padding(appDimensions.paddingSmall)
                     ) {
                         Text(stringResource(R.string.add_button))
                     }
@@ -118,49 +121,62 @@ fun HomeScreen(
     ) { paddingValues ->
         Column(
             modifier = Modifier
-                .padding(top = paddingValues.calculateTopPadding())
+                .padding(paddingValues)
         ) {
-            Spacer(modifier = Modifier.height(AppDimensions.spacerHeight))
-
-            TextField(
-                value = searchQuery,
-                onValueChange = { newQuery ->
-                    viewModel.updateSearchQuery(newQuery)
-                },
-                label = { Text(text = stringResource(R.string.search_reminders)) },
-                modifier = Modifier
-                    .padding(AppDimensions.paddingSmall)
-                    .fillMaxWidth(),
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = {
-                            viewModel.updateSearchQuery("")
-                        }) {
-                            Text(stringResource(R.string.clear_search))
+            SearchBar(
+                inputField = {
+                    SearchBarDefaults.InputField(
+                        query = searchQuery,
+                        onQueryChange = { newQuery ->
+                            viewModel.updateSearchQuery(newQuery)
+                        },
+                        onSearch = {},
+                        expanded = false,
+                        onExpandedChange = {},
+                        placeholder = { Text(text = stringResource(R.string.search_reminders)) },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = {
+                                    viewModel.updateSearchQuery("")
+                                }) {
+                                    Text(stringResource(R.string.clear_search))
+                                }
+                            }
                         }
-                    }
-                }
+                    )
+                },
+                expanded = false,
+                onExpandedChange = {},
+                modifier = Modifier
+                    .padding(appDimensions.paddingSmall)
+                    .fillMaxWidth(),
+                windowInsets = WindowInsets(0),
+                content = {}
             )
 
             LazyColumn {
                 items(reminders, key = { it.reminder.id }) { reminder ->
+                    val isOverdue = viewModel.isReminderOverdue(reminder.reminder, currentTime)
+
+                    val textColor = if (isOverdue) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified
+
                     Row(
                         modifier = Modifier
-                            .padding(AppDimensions.paddingSmall)
+                            .padding(appDimensions.paddingSmall)
                             .fillMaxWidth()
-                            .padding(vertical = AppDimensions.paddingMedium)
+                            .padding(vertical = appDimensions.paddingMedium)
                             .border(
-                                AppDimensions.borderMedium,
+                                appDimensions.borderMedium,
                                 MaterialTheme.colorScheme.primary,
-                                shape = CircleShape
+                                shape = RoundedCornerShape(appDimensions.cornerRadiusLarge)
                             )
                             .combinedClickable(
                                 onClick = { navController.navigate("updateReminder/${reminder.reminder.id}")},
                                 onLongClick = { reminderToDelete = reminder.reminder }
                             )
                             .padding(
-                                horizontal = AppDimensions.paddingExtraSmall,
-                                vertical = AppDimensions.paddingSmall
+                                horizontal = appDimensions.paddingExtraSmall,
+                                vertical = appDimensions.paddingSmall
                             ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -169,23 +185,23 @@ fun HomeScreen(
                             onCheckedChange = { viewModel.toggleDone(reminder.reminder) },
                         )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(reminder.reminder.title)
+                            Text(reminder.reminder.title, color = textColor)
                             if (reminder.reminder.description.isNotBlank()) {
                                 Text(
                                     reminder.reminder.description,
-                                    style = MaterialTheme.typography.bodySmall
+                                    style = MaterialTheme.typography.bodySmall, color = textColor
                                 )
                             }
                             Text(
-                                "Priority: ${reminder.priority?.name}",
-                                style = MaterialTheme.typography.bodySmall
+                                stringResource(R.string.priority_prefix, reminder.priority?.name ?: ""),
+                                style = MaterialTheme.typography.bodySmall, color = textColor
                             )
                             reminder.reminder.dueDate?.let { date ->
-                                Text("Due: $date", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.due_prefix_format, date), style = MaterialTheme.typography.bodySmall, color = textColor)
                             }
                             Text(
-                                "Category: ${reminder.category?.name}",
-                                style = MaterialTheme.typography.bodySmall
+                                stringResource(R.string.category_prefix, reminder.category?.name ?: ""),
+                                style = MaterialTheme.typography.bodySmall, color = textColor
                             )
                         }
                     }

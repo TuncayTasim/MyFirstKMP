@@ -19,7 +19,7 @@ class RemindersRepositoryImplementation(private  val reminderDao: ReminderDao) :
         return reminderDao.getById(id, userId)
     }
 
-    override suspend fun addReminder(reminder: Reminder) {
+    override suspend fun addReminder(reminder: Reminder): Long {
         return reminderDao.insertReminder(reminder)
     }
 

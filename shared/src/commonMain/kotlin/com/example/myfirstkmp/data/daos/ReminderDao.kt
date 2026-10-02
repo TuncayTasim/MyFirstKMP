@@ -33,7 +33,7 @@ interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE userId = :userId AND dueDate > :now AND isDone = 0 ORDER BY dueDate ASC")
     fun getOverdue(now: LocalDateTime, userId: String): Flow<List<Reminder>>
     @Insert
-    suspend fun insertReminder(reminder: Reminder)
+    suspend fun insertReminder(reminder: Reminder): Long
 
     @Update
     suspend fun updateReminder(reminder: Reminder)

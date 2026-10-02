@@ -46,7 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavController
 import com.example.myfirstkmp.viewModels.UpdateReminderViewModel
-import com.example.myfirstkmp.views.theme.AppDimensions
+import com.example.myfirstkmp.views.theme.LocalAppDimensions
 import java.time.ZoneOffset
 import java.time.Instant
 
@@ -77,8 +77,8 @@ fun UpdateReminderScreen(
     val timePickerState = rememberTimePickerState()
 
     var pickedDate by remember { mutableStateOf("") }
-
-
+    
+    val appDimensions = LocalAppDimensions.current
 
     LaunchedEffect(success) {
         if (success) {
@@ -88,7 +88,7 @@ fun UpdateReminderScreen(
     }
 
     Scaffold { paddingValues ->
-        Column(modifier = Modifier.fillMaxWidth().padding(top = paddingValues.calculateTopPadding())) {
+        Column(modifier = Modifier.fillMaxWidth().padding(paddingValues)) {
             TopAppBar(
                 title = {
                     Text(stringResource(R.string.update_reminder_page_title))
@@ -97,7 +97,7 @@ fun UpdateReminderScreen(
                     IconButton(onClick = navController::popBackStack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.back)
                         )
                     }
                 }
@@ -106,16 +106,16 @@ fun UpdateReminderScreen(
                 value = newTitle,
                 onValueChange = viewModel::onTitleChange,
                 label = { Text(stringResource(R.string.update_reminder)) },
-                modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
-                    .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
+                modifier = Modifier.fillMaxWidth().padding(appDimensions.paddingSmall)
+                    .border(appDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large,
             )
             TextField(
                 value = newDescription,
                 onValueChange = viewModel::onDescriptionChange,
                 label = { Text(stringResource(R.string.description)) },
-                modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
-                    .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
+                modifier = Modifier.fillMaxWidth().padding(appDimensions.paddingSmall)
+                    .border(appDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large
             )
             TextField(
@@ -126,12 +126,12 @@ fun UpdateReminderScreen(
                     IconButton(onClick = { showDatePicker = true }) {
                         Icon(
                             imageVector = Icons.Default.DateRange,
-                            contentDescription = "Select Due Date"
+                            contentDescription = stringResource(R.string.due_date_time_format)
                         )
                     }
                 },
-                modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingSmall)
-                    .border(AppDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
+                modifier = Modifier.fillMaxWidth().padding(appDimensions.paddingSmall)
+                    .border(appDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large
             )
             if (showDatePicker) {
@@ -147,10 +147,10 @@ fun UpdateReminderScreen(
                             }
                             showDatePicker = false
                             showTimePicker = true
-                        }) { Text("OK") }
+                        }) { Text(stringResource(R.string.ok)) }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                        TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.cancel)) }
                     }
                 ) {
                     DatePicker(state = datePickerState)
@@ -160,7 +160,7 @@ fun UpdateReminderScreen(
             if (showTimePicker) {
                 AlertDialog(
                     onDismissRequest = { showTimePicker = false },
-                    title = { Text("Select time") },
+                    title = { Text(stringResource(R.string.select_time)) },
                     text = { TimePicker(state = timePickerState) },
                     confirmButton = {
                         TextButton(onClick = {
@@ -168,25 +168,25 @@ fun UpdateReminderScreen(
                                 "%02d:%02d".format(timePickerState.hour, timePickerState.minute)
                             viewModel.onDueDateChange("${pickedDate}T${time}")  // "2026-09-16T17:30"
                             showTimePicker = false
-                        }) { Text("OK") }
+                        }) { Text(stringResource(R.string.ok)) }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
+                        TextButton(onClick = { showTimePicker = false }) { Text(stringResource(R.string.cancel)) }
                     }
                 )
             }
 
-            Row(modifier = Modifier.padding(AppDimensions.paddingSmall))
+            Row(modifier = Modifier.padding(appDimensions.paddingSmall))
             {
                 ExposedDropdownMenuBox(
                     expanded = categoryExpanded,
                     onExpandedChange = { categoryExpanded = it }
                 ) {
                     TextField(
-                        value = selectedCategory?.name ?: "None",
+                        value = selectedCategory?.name ?: stringResource(R.string.none),
                         onValueChange = {},
                         readOnly = true, // Prevents typing
-                        label = { Text("Category") },
+                        label = { Text(stringResource(R.string.category)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
                         colors = ExposedDropdownMenuDefaults.textFieldColors(),
                         modifier = Modifier.menuAnchor().fillMaxWidth()
@@ -197,7 +197,7 @@ fun UpdateReminderScreen(
                         onDismissRequest = { categoryExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("None") },
+                            text = { Text(stringResource(R.string.none)) },
                             onClick = {
                                 viewModel.onCategorySelected(null)
                                 categoryExpanded = false
@@ -215,8 +215,8 @@ fun UpdateReminderScreen(
                     }
                 }
             }
-            Text("Priority:", modifier = Modifier.align(Alignment.CenterHorizontally), textAlign = TextAlign.Center)
-            Row(modifier = Modifier.padding(AppDimensions.paddingSmall))
+            Text(stringResource(R.string.priority_label), modifier = Modifier.align(Alignment.CenterHorizontally), textAlign = TextAlign.Center)
+            Row(modifier = Modifier.padding(appDimensions.paddingSmall))
                 {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     priorities.forEachIndexed { index, priority ->
@@ -232,11 +232,11 @@ fun UpdateReminderScreen(
             }
             Button(
                 onClick = viewModel::updateReminder,  // ← CHANGED: was onUpdateReminder()
-                modifier = Modifier.fillMaxWidth().padding(AppDimensions.paddingLarge),
+                modifier = Modifier.fillMaxWidth().padding(appDimensions.paddingLarge),
                 enabled = !isLoading  // ← ADDED
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(AppDimensions.progressIndicatorSize))
+                    CircularProgressIndicator(modifier = Modifier.size(appDimensions.progressIndicatorSize))
                 } else {
                     Text(stringResource(R.string.update_reminder_button))
                 }

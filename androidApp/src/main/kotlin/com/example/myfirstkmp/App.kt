@@ -26,17 +26,27 @@ import com.example.myfirstkmp.views.HomeScreen
 import com.example.myfirstkmp.views.LoginScreen
 import com.example.myfirstkmp.views.SettingsScreen
 import com.example.myfirstkmp.views.UpdateReminderScreen
+import com.example.myfirstkmp.views.theme.AppDimensions
+import com.example.myfirstkmp.views.theme.LocalAppDimensions
 import com.example.myfirstkmp.views.theme.darkColorScheme
 import com.example.myfirstkmp.views.theme.lightColorScheme
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.GlobalContext.startKoin
-
+import androidx.compose.ui.platform.LocalContext
+import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import com.example.myfirstkmp.di.platformModule
+import org.koin.dsl.module
 @Composable
 fun App(database: ReminderDatabase) {
+    val context = LocalContext.current
     if (GlobalContext.getOrNull() == null) {
         startKoin {
-            modules(RemindersModule(database), AuthModule)
+            val contextModule = module {
+                single<Context> { context.applicationContext }
+            }
+            modules(RemindersModule(database), AuthModule, platformModule, contextModule)
         }
     }
 
@@ -57,11 +67,12 @@ fun App(database: ReminderDatabase) {
     val startDestination = if (currentUser != null) "home" else "login"
 
     val navController = rememberNavController()
-    MaterialTheme(colorScheme = colorScheme) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background
-        ) {
+    CompositionLocalProvider(LocalAppDimensions provides AppDimensions) {
+        MaterialTheme(colorScheme = colorScheme) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
             NavHost(navController = navController, startDestination = startDestination) {
                 composable(route = "login") {
                     LoginScreen(
@@ -109,6 +120,7 @@ fun App(database: ReminderDatabase) {
                         viewModel = updateReminderViewModel,
                         navController = navController
                     )
+                }
                 }
             }
         }

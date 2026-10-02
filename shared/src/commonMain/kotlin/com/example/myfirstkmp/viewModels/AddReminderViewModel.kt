@@ -11,6 +11,7 @@ import com.example.myfirstkmp.data.repositories.interfaces.PrioritiesRepository
 import com.example.myfirstkmp.data.repositories.interfaces.RemindersRepository
 import com.example.myfirstkmp.helpers.Constants
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.example.myfirstkmp.services.notifications.NotificationScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +23,8 @@ class AddReminderViewModel(
     private val repository: RemindersRepository,
     private val categoryRepository: CategoriesRepository,
     private val priorityRepository: PrioritiesRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val notificationScheduler: NotificationScheduler
 ) : ViewModel() {
 
     // UI State
@@ -83,16 +85,19 @@ class AddReminderViewModel(
                     .takeIf { it.isNotEmpty() }
                     ?.let { text -> runCatching { LocalDateTime.parse(text) }.getOrNull() }
 
-                repository.addReminder(
-                    Reminder(
-                        userId = _currentUserId,
-                        title = _title.value,
-                        description = _description.value,
-                        dueDate = parsedDate,
-                        priorityId = _priority.value?.id,
-                        categoryId = _category.value?.id
-                    )
+                val reminder = Reminder(
+                    userId = _currentUserId,
+                    title = _title.value,
+                    description = _description.value,
+                    dueDate = parsedDate,
+                    priorityId = _priority.value?.id,
+                    categoryId = _category.value?.id
                 )
+                val newId = repository.addReminder(reminder)
+                
+                if (reminder.dueDate != null) {
+                    notificationScheduler.schedule(reminder.copy(id = newId))
+                }
 
                 // Reset state and signal success
                 _title.value = Constants.EMPTY_STRING

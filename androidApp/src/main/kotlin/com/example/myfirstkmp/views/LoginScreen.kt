@@ -42,11 +42,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.myfirstkmp.R
 import com.example.myfirstkmp.viewModels.AuthViewModel
-import com.example.myfirstkmp.views.theme.AppDimensions
+import com.example.myfirstkmp.views.theme.LocalAppDimensions
 
 @Composable
 fun LoginScreen(
@@ -61,6 +60,8 @@ fun LoginScreen(
     val errorMessage by authViewModel.errorMessage.collectAsState()
     val authSuccess by authViewModel.authSuccess.collectAsState()
     val currentUser by authViewModel.currentUser.collectAsState()
+    
+    val appDimensions = LocalAppDimensions.current
 
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
@@ -77,19 +78,19 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(AppDimensions.paddingLarge),
+            .padding(appDimensions.paddingLarge),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(AppDimensions.paddingMedium),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            shape = RoundedCornerShape(appDimensions.paddingMedium),
+            elevation = CardDefaults.cardElevation(defaultElevation = appDimensions.elevationDefault)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(AppDimensions.paddingLarge),
+                    .padding(appDimensions.paddingLarge),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -99,7 +100,7 @@ fun LoginScreen(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(AppDimensions.spacerHeight))
+                Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
 
                 Text(
                     text = stringResource(if (isSignUp) R.string.sign_up_subtitle else R.string.sign_in_subtitle),
@@ -108,7 +109,7 @@ fun LoginScreen(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(appDimensions.paddingLarge))
 
                 OutlinedTextField(
                     value = email,
@@ -129,7 +130,7 @@ fun LoginScreen(
                     )
                 )
 
-                Spacer(modifier = Modifier.height(AppDimensions.spacerHeight))
+                Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
 
                 OutlinedTextField(
                     value = password,
@@ -165,7 +166,7 @@ fun LoginScreen(
                 )
 
                 if (isSignUp) {
-                    Spacer(modifier = Modifier.height(AppDimensions.spacerHeight))
+                    Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
 
                     OutlinedTextField(
                         value = confirmPassword,
@@ -200,7 +201,7 @@ fun LoginScreen(
                 }
 
                 errorMessage?.let { message ->
-                    Spacer(modifier = Modifier.height(AppDimensions.spacerHeight))
+                    Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
                     Text(
                         text = message,
                         color = MaterialTheme.colorScheme.error,
@@ -210,7 +211,7 @@ fun LoginScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(appDimensions.paddingLarge))
 
                 Button(
                     onClick = {
@@ -221,7 +222,7 @@ fun LoginScreen(
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(AppDimensions.progressIndicatorSize),
+                            modifier = Modifier.size(appDimensions.progressIndicatorSize),
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                     } else {
@@ -229,7 +230,7 @@ fun LoginScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(AppDimensions.spacerHeight))
+                Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
 
                 TextButton(
                     onClick = authViewModel::toggleAuthMode,
