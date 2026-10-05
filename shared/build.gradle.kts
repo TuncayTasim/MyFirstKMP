@@ -46,6 +46,9 @@ kotlin {
             implementation(libs.koin.compose)
 
             implementation(libs.gitlive.firebase.auth)
+            
+            implementation(libs.multiplatform.settings)
+            implementation(libs.multiplatform.settings.coroutines)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

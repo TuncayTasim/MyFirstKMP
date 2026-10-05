@@ -19,15 +19,17 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.collections.emptyList
 import com.example.myfirstkmp.services.notifications.NotificationScheduler
+import com.russhwolf.settings.Settings
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemindersViewModel(
     private val repository: RemindersRepository, 
     private val authRepository: AuthRepository,
-    private val notificationScheduler: NotificationScheduler
+    private val notificationScheduler: NotificationScheduler,
+    private val settings: Settings
 ) : ViewModel() {
 
-    private val _isDarkMode = MutableStateFlow(false)
+    private val _isDarkMode = MutableStateFlow(settings.getBoolean("dark_mode", false))
     val isDarkMode: StateFlow<Boolean> = _isDarkMode
 
     private val _searchQuery = MutableStateFlow(Constants.EMPTY_STRING)
@@ -101,7 +103,9 @@ class RemindersViewModel(
     }
 
     fun toggleDarkMode() {
-        _isDarkMode.value = !_isDarkMode.value
+        val newMode = !_isDarkMode.value
+        _isDarkMode.value = newMode
+        settings.putBoolean("dark_mode", newMode)
     }
 
     fun isReminderOverdue(reminder: Reminder, currentTimeMillis: Long): Boolean {
