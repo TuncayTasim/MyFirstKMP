@@ -21,6 +21,13 @@ import kotlin.collections.emptyList
 import com.example.myfirstkmp.services.notifications.NotificationScheduler
 import com.russhwolf.settings.Settings
 
+sealed interface RemindersAction {
+    data class UpdateSearchQuery(val query: String) : RemindersAction
+    data class ToggleDone(val reminder: Reminder) : RemindersAction
+    data class DeleteReminder(val reminder: Reminder) : RemindersAction
+    data object ToggleDarkMode : RemindersAction
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemindersViewModel(
     private val repository: RemindersRepository, 
@@ -79,7 +86,17 @@ class RemindersViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = emptyList()
         )
-    fun toggleDone(reminder: Reminder) {
+
+    fun onAction(action: RemindersAction) {
+        when (action) {
+            is RemindersAction.UpdateSearchQuery -> _searchQuery.value = action.query
+            is RemindersAction.ToggleDone -> toggleDone(action.reminder)
+            is RemindersAction.DeleteReminder -> deleteReminder(action.reminder)
+            RemindersAction.ToggleDarkMode -> toggleDarkMode()
+        }
+    }
+
+    private fun toggleDone(reminder: Reminder) {
         viewModelScope.launch {
             val updatedReminder = reminder.copy(isDone = !reminder.isDone)
             repository.updateReminder(updatedReminder)
@@ -91,18 +108,14 @@ class RemindersViewModel(
         }
     }
 
-    fun deleteReminder(reminder: Reminder) {
+    private fun deleteReminder(reminder: Reminder) {
         viewModelScope.launch {
             repository.deleteReminder(reminder)
             notificationScheduler.cancel(reminder.id)
         }
     }
 
-    fun updateSearchQuery(query: String) {
-        _searchQuery.value = query
-    }
-
-    fun toggleDarkMode() {
+    private fun toggleDarkMode() {
         val newMode = !_isDarkMode.value
         _isDarkMode.value = newMode
         settings.putBoolean("dark_mode", newMode)

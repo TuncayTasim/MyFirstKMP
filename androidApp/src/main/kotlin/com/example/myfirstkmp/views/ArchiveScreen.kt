@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.example.myfirstkmp.R
 import com.example.myfirstkmp.data.models.Reminder
+import com.example.myfirstkmp.viewModels.RemindersAction
 import com.example.myfirstkmp.viewModels.RemindersViewModel
 import com.example.myfirstkmp.views.theme.LocalAppDimensions
 
@@ -60,7 +61,7 @@ fun ArchiveScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.deleteReminder(reminder)
+                        viewModel.onAction(RemindersAction.DeleteReminder(reminder))
                         reminderToDelete = null // Hide dialog after deleting
                     }
                 ) {
@@ -101,7 +102,7 @@ fun ArchiveScreen(
                     SearchBarDefaults.InputField(
                         query = searchQuery,
                         onQueryChange = { newQuery ->
-                            viewModel.updateSearchQuery(newQuery)
+                            viewModel.onAction(RemindersAction.UpdateSearchQuery(newQuery))
                         },
                         onSearch = {},
                         expanded = false,
@@ -110,7 +111,7 @@ fun ArchiveScreen(
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = {
-                                    viewModel.updateSearchQuery("")
+                                    viewModel.onAction(RemindersAction.UpdateSearchQuery(""))
                                 }) {
                                     Text(stringResource(R.string.clear_search))
                                 }
@@ -150,7 +151,7 @@ fun ArchiveScreen(
                     ) {
                         Checkbox(
                             checked = reminder.reminder.isDone,
-                            onCheckedChange = { viewModel.toggleDone(reminder.reminder) },
+                            onCheckedChange = { viewModel.onAction(RemindersAction.ToggleDone(reminder.reminder)) },
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(reminder.reminder.title)

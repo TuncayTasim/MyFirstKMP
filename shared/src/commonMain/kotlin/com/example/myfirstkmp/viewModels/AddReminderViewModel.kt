@@ -18,6 +18,32 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.update
+
+sealed interface AddReminderAction {
+    data class UpdateTitle(val title: String) : AddReminderAction
+    data class UpdateDescription(val description: String) : AddReminderAction
+    data class UpdateDueDate(val dueDate: String) : AddReminderAction
+    data class SelectPriority(val priority: Priority?) : AddReminderAction
+    data class SelectCategory(val category: Category?) : AddReminderAction
+    data object Submit : AddReminderAction
+}
+
+sealed interface AddReminderEffect {
+    data object NavigateBack : AddReminderEffect
+}
+
+data class AddReminderState(
+    val title: String = Constants.EMPTY_STRING,
+    val description: String = Constants.EMPTY_STRING,
+    val dueDateText: String = Constants.EMPTY_STRING,
+    val selectedPriority: Priority? = null,
+    val selectedCategory: Category? = null,
+    val isLoading: Boolean = false
+)
 
 class AddReminderViewModel(
     private val repository: RemindersRepository,
@@ -27,15 +53,11 @@ class AddReminderViewModel(
     private val notificationScheduler: NotificationScheduler
 ) : ViewModel() {
 
-    // UI State
-    private val _title = MutableStateFlow(Constants.EMPTY_STRING)
-    val title: StateFlow<String> = _title.asStateFlow()
+    private val _state = MutableStateFlow(AddReminderState())
+    val state: StateFlow<AddReminderState> = _state.asStateFlow()
 
-    private val _description = MutableStateFlow(Constants.EMPTY_STRING)
-    val description: StateFlow<String> = _description.asStateFlow()
-
-    private val _dueDateText = MutableStateFlow(Constants.EMPTY_STRING)
-    val dueDateText: StateFlow<String> = _dueDateText.asStateFlow()
+    private val _effect = MutableSharedFlow<AddReminderEffect>()
+    val effect: SharedFlow<AddReminderEffect> = _effect.asSharedFlow()
 
     val categories: StateFlow<List<Category>> = categoryRepository.getAllCategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -43,55 +65,35 @@ class AddReminderViewModel(
     val priorities: StateFlow<List<Priority>> = priorityRepository.getAllPriorities()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private val _priority = MutableStateFlow<Priority?>(null)
-    val selectedPriority: StateFlow<Priority?> = _priority.asStateFlow()
-
-    private val _category = MutableStateFlow<Category?>(null)
-    val selectedCategory: StateFlow<Category?> = _category.asStateFlow()
-
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
-
-    private val _addReminderSuccess = MutableStateFlow(false)
-    val addReminderSuccess: StateFlow<Boolean> = _addReminderSuccess.asStateFlow()
-
-    fun onTitleChange(newTitle: String) {
-        _title.value = newTitle
+    fun onAction(action: AddReminderAction) {
+        when (action) {
+            is AddReminderAction.UpdateTitle -> _state.update { it.copy(title = action.title) }
+            is AddReminderAction.UpdateDescription -> _state.update { it.copy(description = action.description) }
+            is AddReminderAction.UpdateDueDate -> _state.update { it.copy(dueDateText = action.dueDate) }
+            is AddReminderAction.SelectPriority -> _state.update { it.copy(selectedPriority = action.priority) }
+            is AddReminderAction.SelectCategory -> _state.update { it.copy(selectedCategory = action.category) }
+            AddReminderAction.Submit -> submitReminder()
+        }
     }
 
-    fun onDescriptionChange(newDescription: String) {
-        _description.value = newDescription
-    }
-
-    fun onDueDateChange(newDueDate: String) {
-        _dueDateText.value = newDueDate
-    }
-
-    fun onPrioritySelected(newPriority: Priority?) {
-        _priority.value = newPriority
-    }
-
-    fun onCategorySelected(newCategory: Category?){
-        _category.value = newCategory
-    }
-
-    fun addReminder() {
-        if (_title.value.isBlank()) return
+    private fun submitReminder() {
+        if (_state.value.title.isBlank()) return
         viewModelScope.launch {
-            val _currentUserId = authRepository.currentUser?.uid ?: ""
-            _isLoading.value = true
+            val currentUserId = authRepository.currentUser?.uid ?: ""
+            _state.update { it.copy(isLoading = true) }
             try {
-                val parsedDate = _dueDateText.value.trim()
+                val currentState = _state.value
+                val parsedDate = currentState.dueDateText.trim()
                     .takeIf { it.isNotEmpty() }
                     ?.let { text -> runCatching { LocalDateTime.parse(text) }.getOrNull() }
 
                 val reminder = Reminder(
-                    userId = _currentUserId,
-                    title = _title.value,
-                    description = _description.value,
+                    userId = currentUserId,
+                    title = currentState.title,
+                    description = currentState.description,
                     dueDate = parsedDate,
-                    priorityId = _priority.value?.id,
-                    categoryId = _category.value?.id
+                    priorityId = currentState.selectedPriority?.id,
+                    categoryId = currentState.selectedCategory?.id
                 )
                 val newId = repository.addReminder(reminder)
                 
@@ -99,20 +101,10 @@ class AddReminderViewModel(
                     notificationScheduler.schedule(reminder.copy(id = newId))
                 }
 
-                // Reset state and signal success
-                _title.value = Constants.EMPTY_STRING
-                _description.value = Constants.EMPTY_STRING
-                _dueDateText.value = Constants.EMPTY_STRING
-                _priority.value = null
-                _category.value = null
-                _addReminderSuccess.value = true
+                _effect.emit(AddReminderEffect.NavigateBack)
             } finally {
-                _isLoading.value = false
+                _state.update { it.copy(isLoading = false) }
             }
         }
-    }
-
-    fun resetSuccessState() {
-        _addReminderSuccess.value = false
     }
 }

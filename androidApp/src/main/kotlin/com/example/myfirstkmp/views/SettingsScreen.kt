@@ -29,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.example.myfirstkmp.R
+import com.example.myfirstkmp.viewModels.AuthAction
 import com.example.myfirstkmp.viewModels.AuthViewModel
+import com.example.myfirstkmp.viewModels.RemindersAction
 import com.example.myfirstkmp.viewModels.RemindersViewModel
 import com.example.myfirstkmp.views.theme.LocalAppDimensions
 
@@ -90,7 +92,7 @@ fun SettingsScreen(
 
                 Switch(
                     checked = isDarkMode,
-                    onCheckedChange = { viewModel.toggleDarkMode() }
+                    onCheckedChange = { viewModel.onAction(RemindersAction.ToggleDarkMode) }
                 )
             }
 
@@ -100,7 +102,7 @@ fun SettingsScreen(
             )
 
             Button(
-                onClick = { authViewModel?.signOut() },
+                onClick = { authViewModel?.onAction(AuthAction.SignOut) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = appDimensions.paddingSmall),

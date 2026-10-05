@@ -2,14 +2,43 @@ package com.example.myfirstkmp.viewModels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.myfirstkmp.data.repositories.interfaces.AuthError
 import com.example.myfirstkmp.data.repositories.interfaces.AuthRepository
+import com.example.myfirstkmp.data.repositories.interfaces.AuthResult
 import dev.gitlive.firebase.auth.FirebaseUser
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+sealed interface AuthAction {
+    data class UpdateEmail(val email: String) : AuthAction
+    data class UpdatePassword(val password: String) : AuthAction
+    data class UpdateConfirmPassword(val password: String) : AuthAction
+    data object ToggleAuthMode : AuthAction
+    data object Submit : AuthAction
+    data object SignOut : AuthAction
+    data object ClearError : AuthAction
+}
+
+sealed interface AuthEffect {
+    data object NavigateToHome : AuthEffect
+}
+
+data class AuthState(
+    val email: String = "",
+    val password: String = "",
+    val confirmPassword: String = "",
+    val isSignUp: Boolean = false,
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
+)
 
 class AuthViewModel(
     private val authRepository: AuthRepository
@@ -24,113 +53,94 @@ class AuthViewModel(
 
     val getCurrentUser: StateFlow<FirebaseUser?> = currentUser
 
-    private val _email = MutableStateFlow("")
-    val email: StateFlow<String> = _email.asStateFlow()
+    private val _state = MutableStateFlow(AuthState())
+    val state: StateFlow<AuthState> = _state.asStateFlow()
 
-    private val _password = MutableStateFlow("")
-    val password: StateFlow<String> = _password.asStateFlow()
+    private val _effect = MutableSharedFlow<AuthEffect>()
+    val effect: SharedFlow<AuthEffect> = _effect.asSharedFlow()
 
-    private val _confirmPassword = MutableStateFlow("")
-    val confirmPassword: StateFlow<String> = _confirmPassword.asStateFlow()
-
-    private val _isSignUp = MutableStateFlow(false)
-    val isSignUp: StateFlow<Boolean> = _isSignUp.asStateFlow()
-
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
-
-    private val _errorMessage = MutableStateFlow<String?>(null)
-    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
-
-    private val _authSuccess = MutableStateFlow(false)
-    val authSuccess: StateFlow<Boolean> = _authSuccess.asStateFlow()
-
-    fun onEmailChange(newEmail: String) {
-        _email.value = newEmail
-        _errorMessage.value = null
+    fun onAction(action: AuthAction) {
+        when (action) {
+            is AuthAction.UpdateEmail -> _state.update { it.copy(email = action.email, errorMessage = null) }
+            is AuthAction.UpdatePassword -> _state.update { it.copy(password = action.password, errorMessage = null) }
+            is AuthAction.UpdateConfirmPassword -> _state.update { it.copy(confirmPassword = action.password, errorMessage = null) }
+            AuthAction.ToggleAuthMode -> _state.update { it.copy(isSignUp = !it.isSignUp, errorMessage = null) }
+            AuthAction.ClearError -> _state.update { it.copy(errorMessage = null) }
+            AuthAction.SignOut -> signOut()
+            AuthAction.Submit -> if (_state.value.isSignUp) signUp() else signIn()
+        }
     }
 
-    fun onPasswordChange(newPassword: String) {
-        _password.value = newPassword
-        _errorMessage.value = null
-    }
-
-    fun onConfirmPasswordChange(newConfirmPassword: String) {
-        _confirmPassword.value = newConfirmPassword
-        _errorMessage.value = null
-    }
-
-    fun toggleAuthMode() {
-        _isSignUp.value = !_isSignUp.value
-        _errorMessage.value = null
-    }
-
-    fun signIn() {
-        val emailValue = _email.value.trim()
-        val passwordValue = _password.value.trim()
+    private fun signIn() {
+        val emailValue = _state.value.email.trim()
+        val passwordValue = _state.value.password.trim()
 
         if (emailValue.isEmpty() || passwordValue.isEmpty()) {
-            _errorMessage.value = "Please fill in all fields"
+            _state.update { it.copy(errorMessage = "Please fill in all fields") }
             return
         }
 
         viewModelScope.launch {
-            _isLoading.value = true
-            _errorMessage.value = null
+            _state.update { it.copy(isLoading = true, errorMessage = null) }
             val result = authRepository.signIn(emailValue, passwordValue)
-            _isLoading.value = false
-            result.onSuccess {
-                _authSuccess.value = true
-            }.onFailure { exception ->
-                _errorMessage.value = exception.message ?: "Sign in failed"
+            _state.update { it.copy(isLoading = false) }
+            
+            when (result) {
+                is AuthResult.Success -> _effect.emit(AuthEffect.NavigateToHome)
+                is AuthResult.Failure -> {
+                    val message = when (result.error) {
+                        AuthError.InvalidCredentials -> "Invalid email or password."
+                        AuthError.NetworkIssue -> "Network error. Please check your connection."
+                        is AuthError.Unknown -> result.error.exception.message ?: "Sign in failed"
+                    }
+                    _state.update { it.copy(errorMessage = message) }
+                }
             }
         }
     }
 
-    fun signUp() {
-        val emailValue = _email.value.trim()
-        val passwordValue = _password.value.trim()
-        val confirmPasswordValue = _confirmPassword.value.trim()
+    private fun signUp() {
+        val emailValue = _state.value.email.trim()
+        val passwordValue = _state.value.password.trim()
+        val confirmPasswordValue = _state.value.confirmPassword.trim()
 
         if (emailValue.isEmpty() || passwordValue.isEmpty()) {
-            _errorMessage.value = "Please fill in all fields"
+            _state.update { it.copy(errorMessage = "Please fill in all fields") }
             return
         }
 
         if (passwordValue != confirmPasswordValue) {
-            _errorMessage.value = "Passwords do not match"
+            _state.update { it.copy(errorMessage = "Passwords do not match") }
             return
         }
 
         if (passwordValue.length < 6) {
-            _errorMessage.value = "Password must be at least 6 characters"
+            _state.update { it.copy(errorMessage = "Password must be at least 6 characters") }
             return
         }
 
         viewModelScope.launch {
-            _isLoading.value = true
-            _errorMessage.value = null
+            _state.update { it.copy(isLoading = true, errorMessage = null) }
             val result = authRepository.signUp(emailValue, passwordValue)
-            _isLoading.value = false
-            result.onSuccess {
-                _authSuccess.value = true
-            }.onFailure { exception ->
-                _errorMessage.value = exception.message ?: "Sign up failed"
+            _state.update { it.copy(isLoading = false) }
+            
+            when (result) {
+                is AuthResult.Success -> _effect.emit(AuthEffect.NavigateToHome)
+                is AuthResult.Failure -> {
+                    val message = when (result.error) {
+                        AuthError.InvalidCredentials -> "Invalid email format or already exists."
+                        AuthError.NetworkIssue -> "Network error. Please check your connection."
+                        is AuthError.Unknown -> result.error.exception.message ?: "Sign up failed"
+                    }
+                    _state.update { it.copy(errorMessage = message) }
+                }
             }
         }
     }
 
-    fun signOut() {
+    private fun signOut() {
         viewModelScope.launch {
             authRepository.signOut()
         }
-    }
-
-    fun clearError() {
-        _errorMessage.value = null
-    }
-
-    fun resetAuthSuccess() {
-        _authSuccess.value = false
     }
 }

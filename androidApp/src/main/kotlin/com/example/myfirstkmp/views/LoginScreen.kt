@@ -45,6 +45,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavController
 import com.example.myfirstkmp.R
 import com.example.myfirstkmp.viewModels.AuthViewModel
+import com.example.myfirstkmp.viewModels.AuthAction
+import com.example.myfirstkmp.viewModels.AuthEffect
 import com.example.myfirstkmp.views.theme.LocalAppDimensions
 
 @Composable
@@ -52,13 +54,7 @@ fun LoginScreen(
     authViewModel: AuthViewModel,
     navController: NavController
 ) {
-    val email by authViewModel.email.collectAsState()
-    val password by authViewModel.password.collectAsState()
-    val confirmPassword by authViewModel.confirmPassword.collectAsState()
-    val isSignUp by authViewModel.isSignUp.collectAsState()
-    val isLoading by authViewModel.isLoading.collectAsState()
-    val errorMessage by authViewModel.errorMessage.collectAsState()
-    val authSuccess by authViewModel.authSuccess.collectAsState()
+    val state by authViewModel.state.collectAsState()
     val currentUser by authViewModel.currentUser.collectAsState()
     
     val appDimensions = LocalAppDimensions.current
@@ -66,11 +62,22 @@ fun LoginScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     var confirmPasswordVisible by remember { mutableStateOf(false) }
 
-    LaunchedEffect(currentUser, authSuccess) {
-        if (currentUser != null || authSuccess) {
-            authViewModel.resetAuthSuccess()
+    LaunchedEffect(currentUser) {
+        if (currentUser != null) {
             navController.navigate("home") {
                 popUpTo("login") { inclusive = true }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        authViewModel.effect.collect { effect ->
+            when (effect) {
+                AuthEffect.NavigateToHome -> {
+                    navController.navigate("home") {
+                        popUpTo("login") { inclusive = true }
+                    }
+                }
             }
         }
     }
@@ -94,7 +101,7 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = stringResource(if (isSignUp) R.string.create_account else R.string.welcome_back),
+                    text = stringResource(if (state.isSignUp) R.string.create_account else R.string.welcome_back),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
@@ -103,7 +110,7 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
 
                 Text(
-                    text = stringResource(if (isSignUp) R.string.sign_up_subtitle else R.string.sign_in_subtitle),
+                    text = stringResource(if (state.isSignUp) R.string.sign_up_subtitle else R.string.sign_in_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -112,8 +119,8 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(appDimensions.paddingLarge))
 
                 OutlinedTextField(
-                    value = email,
-                    onValueChange = authViewModel::onEmailChange,
+                    value = state.email,
+                    onValueChange = { authViewModel.onAction(AuthAction.UpdateEmail(it)) },
                     label = { Text(stringResource(R.string.email_label)) },
                     leadingIcon = {
                         Icon(
@@ -122,7 +129,7 @@ fun LoginScreen(
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading,
+                    enabled = !state.isLoading,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Email,
@@ -133,8 +140,8 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
 
                 OutlinedTextField(
-                    value = password,
-                    onValueChange = authViewModel::onPasswordChange,
+                    value = state.password,
+                    onValueChange = { authViewModel.onAction(AuthAction.UpdatePassword(it)) },
                     label = { Text(stringResource(R.string.password_label)) },
                     leadingIcon = {
                         Icon(
@@ -152,25 +159,25 @@ fun LoginScreen(
                     },
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading,
+                    enabled = !state.isLoading,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
-                        imeAction = if (isSignUp) ImeAction.Next else ImeAction.Done
+                        imeAction = if (state.isSignUp) ImeAction.Next else ImeAction.Done
                     ),
                     keyboardActions = KeyboardActions(
                         onDone = {
-                            if (!isSignUp) authViewModel.signIn()
+                            if (!state.isSignUp) authViewModel.onAction(AuthAction.Submit)
                         }
                     )
                 )
 
-                if (isSignUp) {
+                if (state.isSignUp) {
                     Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
 
                     OutlinedTextField(
-                        value = confirmPassword,
-                        onValueChange = authViewModel::onConfirmPasswordChange,
+                        value = state.confirmPassword,
+                        onValueChange = { authViewModel.onAction(AuthAction.UpdateConfirmPassword(it)) },
                         label = { Text(stringResource(R.string.confirm_password_label)) },
                         leadingIcon = {
                             Icon(
@@ -188,19 +195,19 @@ fun LoginScreen(
                         },
                         visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = !isLoading,
+                        enabled = !state.isLoading,
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Password,
                             imeAction = ImeAction.Done
                         ),
                         keyboardActions = KeyboardActions(
-                            onDone = { authViewModel.signUp() }
+                            onDone = { authViewModel.onAction(AuthAction.Submit) }
                         )
                     )
                 }
 
-                errorMessage?.let { message ->
+                state.errorMessage?.let { message ->
                     Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
                     Text(
                         text = message,
@@ -214,30 +221,28 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(appDimensions.paddingLarge))
 
                 Button(
-                    onClick = {
-                        if (isSignUp) authViewModel.signUp() else authViewModel.signIn()
-                    },
+                    onClick = { authViewModel.onAction(AuthAction.Submit) },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading
+                    enabled = !state.isLoading
                 ) {
-                    if (isLoading) {
+                    if (state.isLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(appDimensions.progressIndicatorSize),
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                     } else {
-                        Text(stringResource(if (isSignUp) R.string.sign_up else R.string.sign_in))
+                        Text(stringResource(if (state.isSignUp) R.string.sign_up else R.string.sign_in))
                     }
                 }
 
                 Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
 
                 TextButton(
-                    onClick = authViewModel::toggleAuthMode,
-                    enabled = !isLoading
+                    onClick = { authViewModel.onAction(AuthAction.ToggleAuthMode) },
+                    enabled = !state.isLoading
                 ) {
                     Text(
-                        text = stringResource(if (isSignUp) R.string.already_have_account else R.string.dont_have_account)
+                        text = stringResource(if (state.isSignUp) R.string.already_have_account else R.string.dont_have_account)
                     )
                 }
             }

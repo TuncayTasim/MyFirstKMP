@@ -46,6 +46,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavController
 import com.example.myfirstkmp.viewModels.UpdateReminderViewModel
+import com.example.myfirstkmp.viewModels.UpdateReminderAction
+import com.example.myfirstkmp.viewModels.UpdateReminderEffect
 import com.example.myfirstkmp.views.theme.LocalAppDimensions
 import java.time.ZoneOffset
 import java.time.Instant
@@ -56,34 +58,24 @@ fun UpdateReminderScreen(
     viewModel: UpdateReminderViewModel,
     navController: NavController,
 ) {
-    val newTitle by viewModel.title.collectAsState()
-    val newDescription by viewModel.description.collectAsState()
-    val newDueDateText by viewModel.dueDateText.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val success by viewModel.updateSuccess.collectAsState()
-
+    val state by viewModel.state.collectAsState()
     val categories by viewModel.categories.collectAsState()
-    val selectedCategory by viewModel.category.collectAsState()
-
     val priorities by viewModel.priorities.collectAsState()
-    val selectedPriority by viewModel.priority.collectAsState()
 
     var categoryExpanded by remember { mutableStateOf(false) }
-
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
-
     var showTimePicker by remember { mutableStateOf(false) }
     val timePickerState = rememberTimePickerState()
-
     var pickedDate by remember { mutableStateOf("") }
     
     val appDimensions = LocalAppDimensions.current
 
-    LaunchedEffect(success) {
-        if (success) {
-            viewModel.resetSuccessState()
-            navController.popBackStack()
+    LaunchedEffect(Unit) {
+        viewModel.effect.collect { effect ->
+            when (effect) {
+                UpdateReminderEffect.NavigateBack -> navController.popBackStack()
+            }
         }
     }
 
@@ -103,24 +95,24 @@ fun UpdateReminderScreen(
                 }
             )
             TextField(
-                value = newTitle,
-                onValueChange = viewModel::onTitleChange,
+                value = state.title,
+                onValueChange = { viewModel.onAction(UpdateReminderAction.UpdateTitle(it)) },
                 label = { Text(stringResource(R.string.update_reminder)) },
                 modifier = Modifier.fillMaxWidth().padding(appDimensions.paddingSmall)
                     .border(appDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large,
             )
             TextField(
-                value = newDescription,
-                onValueChange = viewModel::onDescriptionChange,
+                value = state.description,
+                onValueChange = { viewModel.onAction(UpdateReminderAction.UpdateDescription(it)) },
                 label = { Text(stringResource(R.string.description)) },
                 modifier = Modifier.fillMaxWidth().padding(appDimensions.paddingSmall)
                     .border(appDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large
             )
             TextField(
-                value = newDueDateText,
-                onValueChange = viewModel::onDueDateChange,
+                value = state.dueDateText,
+                onValueChange = { viewModel.onAction(UpdateReminderAction.UpdateDueDate(it)) },
                 label = { Text(stringResource(R.string.due_date_time_format)) },
                 trailingIcon = {
                     IconButton(onClick = { showDatePicker = true }) {
@@ -166,7 +158,7 @@ fun UpdateReminderScreen(
                         TextButton(onClick = {
                             val time =
                                 "%02d:%02d".format(timePickerState.hour, timePickerState.minute)
-                            viewModel.onDueDateChange("${pickedDate}T${time}")  // "2026-09-16T17:30"
+                            viewModel.onAction(UpdateReminderAction.UpdateDueDate("${pickedDate}T${time}"))
                             showTimePicker = false
                         }) { Text(stringResource(R.string.ok)) }
                     },
@@ -183,7 +175,7 @@ fun UpdateReminderScreen(
                     onExpandedChange = { categoryExpanded = it }
                 ) {
                     TextField(
-                        value = selectedCategory?.name ?: stringResource(R.string.none),
+                        value = state.selectedCategory?.name ?: stringResource(R.string.none),
                         onValueChange = {},
                         readOnly = true, // Prevents typing
                         label = { Text(stringResource(R.string.category)) },
@@ -199,7 +191,7 @@ fun UpdateReminderScreen(
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.none)) },
                             onClick = {
-                                viewModel.onCategorySelected(null)
+                                viewModel.onAction(UpdateReminderAction.SelectCategory(null))
                                 categoryExpanded = false
                             }
                         )
@@ -207,7 +199,7 @@ fun UpdateReminderScreen(
                             DropdownMenuItem(
                                 text = { Text(category.name) },
                                 onClick = {
-                                    viewModel.onCategorySelected(category)
+                                    viewModel.onAction(UpdateReminderAction.SelectCategory(category))
                                     categoryExpanded = false
                                 }
                             )
@@ -221,8 +213,8 @@ fun UpdateReminderScreen(
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     priorities.forEachIndexed { index, priority ->
                         SegmentedButton(
-                            selected = selectedPriority == priority,
-                            onClick = { viewModel.onPrioritySelected(priority) },
+                            selected = state.selectedPriority == priority,
+                            onClick = { viewModel.onAction(UpdateReminderAction.SelectPriority(priority)) },
                             shape = SegmentedButtonDefaults.itemShape(index = index, count = priorities.size)
                         ) {
                             Text(priority.name)
@@ -231,11 +223,11 @@ fun UpdateReminderScreen(
                 }
             }
             Button(
-                onClick = viewModel::updateReminder,  // ← CHANGED: was onUpdateReminder()
+                onClick = { viewModel.onAction(UpdateReminderAction.Submit) },
                 modifier = Modifier.fillMaxWidth().padding(appDimensions.paddingLarge),
-                enabled = !isLoading  // ← ADDED
+                enabled = !state.isLoading
             ) {
-                if (isLoading) {
+                if (state.isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(appDimensions.progressIndicatorSize))
                 } else {
                     Text(stringResource(R.string.update_reminder_button))

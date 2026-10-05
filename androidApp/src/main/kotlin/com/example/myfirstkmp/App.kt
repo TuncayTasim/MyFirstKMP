@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import com.example.myfirstkmp.di.platformModule
+import com.example.myfirstkmp.viewModels.UpdateReminderAction
 import org.koin.dsl.module
 @Composable
 fun App(database: ReminderDatabase) {
@@ -113,7 +114,7 @@ fun App(database: ReminderDatabase) {
                         backStackEntry.savedStateHandle.get<Long>("reminderId") ?: return@composable
 
                     LaunchedEffect(id) {
-                        updateReminderViewModel.loadReminder(id)
+                        updateReminderViewModel.onAction(UpdateReminderAction.LoadReminder(id))
                     }
 
                     UpdateReminderScreen(
