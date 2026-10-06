@@ -13,4 +13,6 @@ interface RemindersRepository {
     suspend fun updateReminder(newReminder: Reminder)
 
     fun searchByTitle(query: String, userId: String): Flow<List<Reminder>>
+    fun searchDetailedByTitle(query: String, userId: String): Flow<List<ReminderDao.DetailedReminder>>
+    fun searchArchivedDetailedByTitle(query: String, userId: String): Flow<List<ReminderDao.DetailedReminder>>
 }

@@ -34,4 +34,12 @@ class RemindersRepositoryImplementation(private  val reminderDao: ReminderDao) :
     override fun searchByTitle(query: String, userId: String): Flow<List<Reminder>> {
         return reminderDao.searchByTitle(query, userId)
     }
+
+    override fun searchDetailedByTitle(query: String, userId: String): Flow<List<ReminderDao.DetailedReminder>> {
+        return reminderDao.searchDetailedByTitle(query, userId)
+    }
+
+    override fun searchArchivedDetailedByTitle(query: String, userId: String): Flow<List<ReminderDao.DetailedReminder>> {
+        return reminderDao.searchArchivedDetailedByTitle(query, userId)
+    }
 }

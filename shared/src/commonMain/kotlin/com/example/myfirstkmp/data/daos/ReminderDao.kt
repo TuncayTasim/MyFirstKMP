@@ -63,4 +63,12 @@ interface ReminderDao {
     @Transaction
     @Query("""    SELECT r.* FROM reminders r    LEFT JOIN categories c ON r.categoryId = c.id  LEFT JOIN priorities p ON r.priorityId = p.id WHERE userId = :userId AND isDone = 1 ORDER BY r.id DESC""")
     fun getAllArchivedReminders(userId: String): Flow<List<DetailedReminder>>
+
+    @Transaction
+    @Query("""    SELECT r.* FROM reminders r    LEFT JOIN categories c ON r.categoryId = c.id  LEFT JOIN priorities p ON r.priorityId = p.id WHERE userId = :userId AND isDone = 0 AND r.title LIKE '%' || :title || '%' ORDER BY r.id DESC""")
+    fun searchDetailedByTitle(title: String, userId: String): Flow<List<DetailedReminder>>
+
+    @Transaction
+    @Query("""    SELECT r.* FROM reminders r    LEFT JOIN categories c ON r.categoryId = c.id  LEFT JOIN priorities p ON r.priorityId = p.id WHERE userId = :userId AND isDone = 1 AND r.title LIKE '%' || :title || '%' ORDER BY r.id DESC""")
+    fun searchArchivedDetailedByTitle(title: String, userId: String): Flow<List<DetailedReminder>>
 }

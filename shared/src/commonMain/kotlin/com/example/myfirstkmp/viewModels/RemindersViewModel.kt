@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.collections.emptyList
@@ -66,15 +65,7 @@ class RemindersViewModel(
             if (query.isBlank()) {
                 repository.getAllArchivedReminders(_currentUserId)
             } else {
-                repository.searchByTitle(query, _currentUserId).map { reminders ->
-                    reminders.map { reminder ->
-                        ReminderDao.DetailedReminder(
-                            reminder = reminder,
-                            category = null,
-                            priority = null
-                        )
-                    }
-                }
+                repository.searchArchivedDetailedByTitle(query, _currentUserId)
             }
         }
         .stateIn(
@@ -88,15 +79,7 @@ class RemindersViewModel(
             if (query.isBlank()) {
                 repository.getAllDetailedReminders(_currentUserId)
             } else {
-                repository.searchByTitle(query, _currentUserId).map { reminders ->
-                    reminders.map { reminder ->
-                        ReminderDao.DetailedReminder(
-                            reminder = reminder,
-                            category = null,
-                            priority = null
-                        )
-                    }
-                }
+                repository.searchDetailedByTitle(query, _currentUserId)
             }
         }
         .stateIn(
