@@ -19,3 +19,4 @@ Follow this flow for every task:
 - **Always present the plan first** — explain it in detail before proceeding.
 - Ask for clarification when requirements are ambiguous.
 - Do not leave comments in the code, only in the chat session
+- Do not code at any cost without my consent. Always when new requirements are introduced prepare yourself, prepare a plan and ask for permission to begin
