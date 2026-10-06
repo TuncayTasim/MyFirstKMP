@@ -77,7 +77,7 @@ class AddReminderViewModel(
     }
 
     private fun submitReminder() {
-        if (_state.value.title.isBlank()) return
+        if (_state.value.title.isBlank() || _state.value.description.isBlank()) return
         viewModelScope.launch {
             val currentUserId = authRepository.currentUser?.uid ?: ""
             _state.update { it.copy(isLoading = true) }

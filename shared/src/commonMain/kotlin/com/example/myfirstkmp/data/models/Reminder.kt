@@ -27,7 +27,7 @@ data class Reminder(
     val id: Long = 0,
     val userId: String,
     val title: String,
-    val description: String = "",
+    val description: String,
     val dueDate: LocalDateTime? = null,
     val isDone: Boolean = false,
     val priorityId: Long? = null,

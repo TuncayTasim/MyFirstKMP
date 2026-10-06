@@ -99,7 +99,7 @@ class UpdateReminderViewModel(
 
     private fun updateReminder() {
         val currentState = _state.value
-        if (currentState.title.isBlank()) return
+        if (currentState.title.isBlank() || currentState.description.isBlank()) return
         
         viewModelScope.launch {
             val currentUserId = authRepository.currentUser?.uid ?: ""

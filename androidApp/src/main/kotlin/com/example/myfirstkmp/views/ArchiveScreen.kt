@@ -2,28 +2,34 @@ package com.example.myfirstkmp.views
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,7 +38,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.myfirstkmp.R
 import com.example.myfirstkmp.data.models.Reminder
@@ -50,32 +60,55 @@ fun ArchiveScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
 
     var reminderToDelete by remember { mutableStateOf<Reminder?>(null) }
+    
+    val haptic = LocalHapticFeedback.current
 
     val appDimensions = LocalAppDimensions.current
 
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
     reminderToDelete?.let { reminder ->
-        AlertDialog(
-            onDismissRequest = { reminderToDelete = null }, // Closes dialog on outside tap
-            title = { Text(stringResource(R.string.delete_reminder_title)) },
-            text = { Text(stringResource(R.string.delete_reminder_confirmation, reminder.title)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.onAction(RemindersAction.DeleteReminder(reminder))
-                        reminderToDelete = null // Hide dialog after deleting
+        ModalBottomSheet(
+            onDismissRequest = { reminderToDelete = null },
+            sheetState = sheetState,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = stringResource(R.string.delete_reminder_title),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.delete_reminder_confirmation, reminder.title),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    TextButton(onClick = { reminderToDelete = null }) {
+                        Text(stringResource(R.string.cancel))
                     }
-                ) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                    Button(
+                        onClick = {
+                            viewModel.onAction(RemindersAction.DeleteReminder(reminder))
+                            reminderToDelete = null
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Text(stringResource(R.string.delete))
+                    }
                 }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { reminderToDelete = null } // Hide dialog on cancel
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
+                Spacer(modifier = Modifier.height(32.dp))
             }
-        )
+        }
     }
 
     Scaffold(
@@ -151,7 +184,10 @@ fun ArchiveScreen(
                     ) {
                         Checkbox(
                             checked = reminder.reminder.isDone,
-                            onCheckedChange = { viewModel.onAction(RemindersAction.ToggleDone(reminder.reminder)) },
+                            onCheckedChange = { 
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.onAction(RemindersAction.ToggleDone(reminder.reminder)) 
+                            },
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(reminder.reminder.title)

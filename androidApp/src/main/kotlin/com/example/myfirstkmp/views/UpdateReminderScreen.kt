@@ -1,5 +1,6 @@
 package com.example.myfirstkmp.views
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,6 +69,8 @@ fun UpdateReminderScreen(
     var showTimePicker by remember { mutableStateOf(false) }
     val timePickerState = rememberTimePickerState()
     var pickedDate by remember { mutableStateOf("") }
+    var showTitleError by remember { mutableStateOf(false) }
+    var showDescriptionError by remember { mutableStateOf(false) }
     
     val appDimensions = LocalAppDimensions.current
 
@@ -96,20 +99,42 @@ fun UpdateReminderScreen(
             )
             TextField(
                 value = state.title,
-                onValueChange = { viewModel.onAction(UpdateReminderAction.UpdateTitle(it)) },
+                onValueChange = { 
+                    viewModel.onAction(UpdateReminderAction.UpdateTitle(it))
+                    if (it.isNotBlank()) showTitleError = false
+                },
                 label = { Text(stringResource(R.string.update_reminder)) },
                 modifier = Modifier.fillMaxWidth().padding(appDimensions.paddingSmall)
                     .border(appDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large,
             )
+            AnimatedVisibility(visible = showTitleError) {
+                Text(
+                    text = stringResource(R.string.error_title_empty),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = appDimensions.paddingMedium, bottom = appDimensions.paddingSmall)
+                )
+            }
             TextField(
                 value = state.description,
-                onValueChange = { viewModel.onAction(UpdateReminderAction.UpdateDescription(it)) },
+                onValueChange = { 
+                    viewModel.onAction(UpdateReminderAction.UpdateDescription(it))
+                    if (it.isNotBlank()) showDescriptionError = false
+                },
                 label = { Text(stringResource(R.string.description)) },
                 modifier = Modifier.fillMaxWidth().padding(appDimensions.paddingSmall)
                     .border(appDimensions.borderThin, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large),
                 shape = MaterialTheme.shapes.large
             )
+            AnimatedVisibility(visible = showDescriptionError) {
+                Text(
+                    text = stringResource(R.string.error_description_empty),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = appDimensions.paddingMedium, bottom = appDimensions.paddingSmall)
+                )
+            }
             TextField(
                 value = state.dueDateText,
                 onValueChange = { viewModel.onAction(UpdateReminderAction.UpdateDueDate(it)) },
@@ -223,7 +248,24 @@ fun UpdateReminderScreen(
                 }
             }
             Button(
-                onClick = { viewModel.onAction(UpdateReminderAction.Submit) },
+                onClick = { 
+                    var hasError = false
+                    if (state.title.isBlank()) {
+                        showTitleError = true
+                        hasError = true
+                    } else {
+                        showTitleError = false
+                    }
+                    if (state.description.isBlank()) {
+                        showDescriptionError = true
+                        hasError = true
+                    } else {
+                        showDescriptionError = false
+                    }
+                    if (!hasError) {
+                        viewModel.onAction(UpdateReminderAction.Submit)
+                    }
+                },
                 modifier = Modifier.fillMaxWidth().padding(appDimensions.paddingLarge),
                 enabled = !state.isLoading
             ) {

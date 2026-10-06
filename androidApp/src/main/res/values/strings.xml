@@ -1,5 +1,7 @@
 <resources>
     <!-- AddReminderScreen strings -->
+    <string name="error_title_empty">Title cannot be empty</string>
+    <string name="error_description_empty">Description cannot be empty</string>
     <string name="add_reminder_page_title">Add Reminder</string>
     <string name="new_reminder">New reminder</string>
     <string name="description">Description</string>
