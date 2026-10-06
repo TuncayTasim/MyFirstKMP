@@ -2,9 +2,11 @@ package com.example.myfirstkmp.viewModels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.myfirstkmp.data.models.Quote
 import com.example.myfirstkmp.data.models.Reminder
 import com.example.myfirstkmp.data.daos.ReminderDao
 import com.example.myfirstkmp.data.repositories.interfaces.AuthRepository
+import com.example.myfirstkmp.data.repositories.interfaces.QuoteRepository
 import com.example.myfirstkmp.data.repositories.interfaces.RemindersRepository
 import com.example.myfirstkmp.helpers.Constants
 import com.example.myfirstkmp.helpers.isOverdue
@@ -32,6 +34,7 @@ sealed interface RemindersAction {
 class RemindersViewModel(
     private val repository: RemindersRepository, 
     private val authRepository: AuthRepository,
+    private val quoteRepository: QuoteRepository,
     private val notificationScheduler: NotificationScheduler,
     private val settings: Settings
 ) : ViewModel() {
@@ -41,6 +44,21 @@ class RemindersViewModel(
 
     private val _searchQuery = MutableStateFlow(Constants.EMPTY_STRING)
     val searchQuery: StateFlow<String> = _searchQuery
+
+    private val _quoteOfDay = MutableStateFlow<Quote?>(null)
+    val quoteOfDay: StateFlow<Quote?> = _quoteOfDay
+
+    init {
+        fetchQuote()
+    }
+
+    private fun fetchQuote() {
+        viewModelScope.launch {
+            quoteRepository.getQuoteOfTheDay().onSuccess { quote ->
+                _quoteOfDay.value = quote
+            }
+        }
+    }
 
     val archivedReminders: StateFlow<List<ReminderDao.DetailedReminder>> = combine(_searchQuery, authRepository.authState) { query, user -> Pair(query, user)}
         .flatMapLatest { (query, user) ->

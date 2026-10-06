@@ -36,6 +36,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.example.myfirstkmp.R
@@ -53,8 +55,10 @@ fun HomeScreen(
 ) {
     val reminders by viewModel.detailedReminders.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
+    val quoteOfDay by viewModel.quoteOfDay.collectAsState()
 
     val appDimensions = LocalAppDimensions.current
+    val haptic = LocalHapticFeedback.current
 
     var reminderToDelete by remember{mutableStateOf<Reminder?>(null)}
 
@@ -124,6 +128,24 @@ fun HomeScreen(
             modifier = Modifier
                 .padding(paddingValues)
         ) {
+            quoteOfDay?.let { quote ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = appDimensions.paddingMedium)
+                        .padding(bottom = appDimensions.paddingSmall),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "\"${quote.q}\" - ${quote.a}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+            }
+
             SearchBar(
                 inputField = {
                     SearchBarDefaults.InputField(
@@ -183,7 +205,10 @@ fun HomeScreen(
                     ) {
                         Checkbox(
                             checked = reminder.reminder.isDone,
-                            onCheckedChange = { viewModel.onAction(RemindersAction.ToggleDone(reminder.reminder)) },
+                            onCheckedChange = { 
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.onAction(RemindersAction.ToggleDone(reminder.reminder)) 
+                            },
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(reminder.reminder.title, color = textColor)

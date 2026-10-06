@@ -10,6 +10,8 @@ import com.example.myfirstkmp.data.repositories.interfaces.RemindersRepository
 import com.example.myfirstkmp.viewModels.AddReminderViewModel
 import com.example.myfirstkmp.viewModels.RemindersViewModel
 import com.example.myfirstkmp.viewModels.UpdateReminderViewModel
+import com.example.myfirstkmp.data.repositories.implementations.QuoteRepositoryImplementation
+import com.example.myfirstkmp.data.repositories.interfaces.QuoteRepository
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.bind
@@ -19,6 +21,7 @@ fun RemindersModule(database: ReminderDatabase) = module {
     singleOf(:: RemindersRepositoryImplementation) bind RemindersRepository::class
     singleOf(:: CategoriesRepositoryImplementation) bind CategoriesRepository::class
     singleOf(:: PrioritiesRepositoryImplementation) bind PrioritiesRepository::class
+    singleOf(:: QuoteRepositoryImplementation) bind QuoteRepository::class
 
     single { database.reminderDao() }
     single { database.categoryDao() }
