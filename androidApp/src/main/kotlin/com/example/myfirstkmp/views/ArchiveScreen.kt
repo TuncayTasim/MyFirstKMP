@@ -162,52 +162,54 @@ fun ArchiveScreen(
             )
 
             LazyColumn {
-                items(reminders, key = { it.reminder.id }) { reminder ->
-                    Row(
-                        modifier = Modifier
-                            .padding(appDimensions.paddingSmall)
-                            .fillMaxWidth()
-                            .padding(vertical = appDimensions.paddingMedium)
-                            .border(
-                                appDimensions.borderMedium,
-                                MaterialTheme.colorScheme.primary,
-                                shape = RoundedCornerShape(appDimensions.cornerRadiusLarge)
+                items(reminders, key = { it.reminder.id }) { item ->
+                    with(item.reminder) {
+                        Row(
+                            modifier = Modifier
+                                .padding(appDimensions.paddingSmall)
+                                .fillMaxWidth()
+                                .padding(vertical = appDimensions.paddingMedium)
+                                .border(
+                                    appDimensions.borderMedium,
+                                    MaterialTheme.colorScheme.primary,
+                                    shape = RoundedCornerShape(appDimensions.cornerRadiusLarge)
+                                )
+                                .combinedClickable(
+                                    onClick = { navController.navigate("updateReminder/${id}") },
+                                    onLongClick = { reminderToDelete = this })
+                                .padding(
+                                    horizontal = appDimensions.paddingExtraSmall,
+                                    vertical = appDimensions.paddingSmall
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = isDone,
+                                onCheckedChange = { 
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.onAction(RemindersAction.ToggleDone(this@with)) 
+                                },
                             )
-                            .combinedClickable(
-                                onClick = { navController.navigate("updateReminder/${reminder.reminder.id}") },
-                                onLongClick = { reminderToDelete = reminder.reminder })
-                            .padding(
-                                horizontal = appDimensions.paddingExtraSmall,
-                                vertical = appDimensions.paddingSmall
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(
-                            checked = reminder.reminder.isDone,
-                            onCheckedChange = { 
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.onAction(RemindersAction.ToggleDone(reminder.reminder)) 
-                            },
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(reminder.reminder.title)
-                            if (reminder.reminder.description.isNotBlank()) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(title)
+                                if (description.isNotBlank()) {
+                                    Text(
+                                        description,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
                                 Text(
-                                    reminder.reminder.description,
+                                    stringResource(R.string.priority_prefix, item.priority?.name ?: ""),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                dueDate?.let { date ->
+                                    Text(stringResource(R.string.due_prefix_format, date), style = MaterialTheme.typography.bodySmall)
+                                }
+                                Text(
+                                    stringResource(R.string.category_prefix, item.category?.name ?: ""),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
-                            Text(
-                                stringResource(R.string.priority_prefix, reminder.priority?.name ?: ""),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            reminder.reminder.dueDate?.let { date ->
-                                Text(stringResource(R.string.due_prefix_format, date), style = MaterialTheme.typography.bodySmall)
-                            }
-                            Text(
-                                stringResource(R.string.category_prefix, reminder.category?.name ?: ""),
-                                style = MaterialTheme.typography.bodySmall
-                            )
                         }
                     }
                 }

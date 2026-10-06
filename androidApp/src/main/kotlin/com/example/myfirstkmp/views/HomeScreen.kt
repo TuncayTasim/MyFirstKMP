@@ -169,7 +169,7 @@ fun HomeScreen(
                         style = MaterialTheme.typography.bodySmall,
                         fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -206,57 +206,59 @@ fun HomeScreen(
             )
 
             LazyColumn {
-                items(reminders, key = { it.reminder.id }) { reminder ->
-                    val isOverdue = viewModel.isReminderOverdue(reminder.reminder, currentTime)
+                items(reminders, key = { it.reminder.id }) { item ->
+                    with(item.reminder) {
+                        val isOverdue = viewModel.isReminderOverdue(this, currentTime)
 
-                    val textColor = if (isOverdue) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified
+                        val textColor = if (isOverdue) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified
 
-                    Row(
-                        modifier = Modifier
-                            .padding(appDimensions.paddingSmall)
-                            .fillMaxWidth()
-                            .padding(vertical = appDimensions.paddingMedium)
-                            .border(
-                                appDimensions.borderMedium,
-                                MaterialTheme.colorScheme.primary,
-                                shape = RoundedCornerShape(appDimensions.cornerRadiusLarge)
+                        Row(
+                            modifier = Modifier
+                                .padding(appDimensions.paddingSmall)
+                                .fillMaxWidth()
+                                .padding(vertical = appDimensions.paddingMedium)
+                                .border(
+                                    appDimensions.borderMedium,
+                                    MaterialTheme.colorScheme.primary,
+                                    shape = RoundedCornerShape(appDimensions.cornerRadiusLarge)
+                                )
+                                .combinedClickable(
+                                    onClick = { navController.navigate("updateReminder/${id}")},
+                                    onLongClick = { reminderToDelete = this }
+                                )
+                                .padding(
+                                    horizontal = appDimensions.paddingExtraSmall,
+                                    vertical = appDimensions.paddingSmall
+                                ),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = isDone,
+                                onCheckedChange = { 
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    viewModel.onAction(RemindersAction.ToggleDone(this@with)) 
+                                },
                             )
-                            .combinedClickable(
-                                onClick = { navController.navigate("updateReminder/${reminder.reminder.id}")},
-                                onLongClick = { reminderToDelete = reminder.reminder }
-                            )
-                            .padding(
-                                horizontal = appDimensions.paddingExtraSmall,
-                                vertical = appDimensions.paddingSmall
-                            ),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = reminder.reminder.isDone,
-                            onCheckedChange = { 
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.onAction(RemindersAction.ToggleDone(reminder.reminder)) 
-                            },
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(reminder.reminder.title, color = textColor)
-                            if (reminder.reminder.description.isNotBlank()) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(title, color = textColor)
+                                if (description.isNotBlank()) {
+                                    Text(
+                                        description,
+                                        style = MaterialTheme.typography.bodySmall, color = textColor
+                                    )
+                                }
                                 Text(
-                                    reminder.reminder.description,
+                                    stringResource(R.string.priority_prefix, item.priority?.name ?: ""),
+                                    style = MaterialTheme.typography.bodySmall, color = textColor
+                                )
+                                dueDate?.let { date ->
+                                    Text(stringResource(R.string.due_prefix_format, date), style = MaterialTheme.typography.bodySmall, color = textColor)
+                                }
+                                Text(
+                                    stringResource(R.string.category_prefix, item.category?.name ?: ""),
                                     style = MaterialTheme.typography.bodySmall, color = textColor
                                 )
                             }
-                            Text(
-                                stringResource(R.string.priority_prefix, reminder.priority?.name ?: ""),
-                                style = MaterialTheme.typography.bodySmall, color = textColor
-                            )
-                            reminder.reminder.dueDate?.let { date ->
-                                Text(stringResource(R.string.due_prefix_format, date), style = MaterialTheme.typography.bodySmall, color = textColor)
-                            }
-                            Text(
-                                stringResource(R.string.category_prefix, reminder.category?.name ?: ""),
-                                style = MaterialTheme.typography.bodySmall, color = textColor
-                            )
                         }
                     }
                 }
