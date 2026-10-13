@@ -26,6 +26,7 @@ class AndroidNotificationScheduler(
             putExtra("REMINDER_ID", reminder.id)
             putExtra("REMINDER_TITLE", reminder.title)
             putExtra("REMINDER_DESC", reminder.description)
+            putExtra("REMINDER_RECURRENCE", reminder.recurrence)
         }
 
         val pendingIntent = PendingIntent.getBroadcast(

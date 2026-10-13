@@ -41,11 +41,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.myfirstkmp.R
 import com.example.myfirstkmp.data.models.Reminder
+import com.example.myfirstkmp.data.enums.RecurrenceType
+import com.example.myfirstkmp.helpers.formatForDisplay
 import com.example.myfirstkmp.viewModels.RemindersAction
 import com.example.myfirstkmp.viewModels.RemindersViewModel
 import com.example.myfirstkmp.views.theme.LocalAppDimensions
@@ -190,25 +193,70 @@ fun ArchiveScreen(
                                     viewModel.onAction(RemindersAction.ToggleDone(this@with)) 
                                 },
                             )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(title)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(start = 4.dp, end = 8.dp)
+                            ) {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                                 if (description.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        description,
-                                        style = MaterialTheme.typography.bodySmall
+                                        text = description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Text(
-                                    stringResource(R.string.priority_prefix, item.priority?.name ?: ""),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                dueDate?.let { date ->
-                                    Text(stringResource(R.string.due_prefix_format, date), style = MaterialTheme.typography.bodySmall)
+                                Spacer(modifier = Modifier.height(appDimensions.paddingNano))
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(appDimensions.paddingSmall),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    dueDate?.let { date ->
+                                        Text(
+                                            text = "📅 ${date.formatForDisplay()}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                    if (recurrence != RecurrenceType.NONE.name) {
+                                        Text(
+                                            text = "🔁 $recurrence",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.secondary,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
                                 }
-                                Text(
-                                    stringResource(R.string.category_prefix, item.category?.name ?: ""),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
+                                Spacer(modifier = Modifier.height(appDimensions.paddingMicro))
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(appDimensions.paddingSmall),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    item.priority?.name?.let { priorityName ->
+                                        if (priorityName.isNotBlank()) {
+                                            Text(
+                                                text = "🚩 $priorityName",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.outline
+                                            )
+                                        }
+                                    }
+                                    item.category?.name?.let { categoryName ->
+                                        if (categoryName.isNotBlank()) {
+                                            Text(
+                                                text = "🏷️ $categoryName",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.outline
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

@@ -4,6 +4,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 
 object AppDimensions {
+    val paddingNano = 2.dp
+    val paddingMicro = 4.dp
     val paddingExtraSmall = 4.dp
     val paddingSmall = 8.dp
     val paddingMedium = 12.dp

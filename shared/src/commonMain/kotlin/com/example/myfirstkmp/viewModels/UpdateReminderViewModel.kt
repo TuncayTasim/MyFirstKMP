@@ -2,6 +2,7 @@ package com.example.myfirstkmp.viewModels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -29,6 +30,7 @@ sealed interface UpdateReminderAction {
     data class UpdateDueDate(val dueDate: String) : UpdateReminderAction
     data class SelectPriority(val priority: Priority?) : UpdateReminderAction
     data class SelectCategory(val category: Category?) : UpdateReminderAction
+    data class SelectRecurrence(val recurrence: String) : UpdateReminderAction
     data object Submit : UpdateReminderAction
 }
 
@@ -42,6 +44,7 @@ data class UpdateReminderState(
     val dueDateText: String = Constants.EMPTY_STRING,
     val selectedPriority: Priority? = null,
     val selectedCategory: Category? = null,
+    val selectedRecurrence: String = "NONE",
     val isLoading: Boolean = false,
     val reminderId: Long = 0
 )
@@ -71,9 +74,19 @@ class UpdateReminderViewModel(
             is UpdateReminderAction.LoadReminder -> loadReminder(action.id)
             is UpdateReminderAction.UpdateTitle -> _state.update { it.copy(title = action.title) }
             is UpdateReminderAction.UpdateDescription -> _state.update { it.copy(description = action.description) }
-            is UpdateReminderAction.UpdateDueDate -> _state.update { it.copy(dueDateText = action.dueDate) }
+            is UpdateReminderAction.UpdateDueDate -> _state.update { 
+                it.copy(
+                    dueDateText = action.dueDate,
+                    selectedRecurrence = if (action.dueDate.isBlank()) "NONE" else it.selectedRecurrence
+                ) 
+            }
             is UpdateReminderAction.SelectPriority -> _state.update { it.copy(selectedPriority = action.priority) }
             is UpdateReminderAction.SelectCategory -> _state.update { it.copy(selectedCategory = action.category) }
+            is UpdateReminderAction.SelectRecurrence -> _state.update { 
+                it.copy(
+                    selectedRecurrence = if (it.dueDateText.isBlank()) "NONE" else action.recurrence
+                ) 
+            }
             UpdateReminderAction.Submit -> updateReminder()
         }
     }
@@ -82,6 +95,9 @@ class UpdateReminderViewModel(
         viewModelScope.launch {
             val currentUserId = authRepository.currentUser?.uid ?: ""
             val reminder = repository.getReminderById(id, currentUserId)
+            val allCategories = categoryRepository.getAllCategories().first()
+            val allPriorities = priorityRepository.getAllPriorities().first()
+            
             reminder?.let { r ->
                 _state.update { 
                     it.copy(
@@ -89,8 +105,9 @@ class UpdateReminderViewModel(
                         title = r.title,
                         description = r.description,
                         dueDateText = r.dueDate?.toString() ?: Constants.EMPTY_STRING,
-                        selectedPriority = r.priorityId?.let { pid -> priorities.value.find { p -> p.id == pid } },
-                        selectedCategory = r.categoryId?.let { cid -> categories.value.find { c -> c.id == cid } }
+                        selectedPriority = r.priorityId?.let { pid -> allPriorities.find { p -> p.id == pid } },
+                        selectedCategory = r.categoryId?.let { cid -> allCategories.find { c -> c.id == cid } },
+                        selectedRecurrence = r.recurrence
                     )
                 }
             }
@@ -109,13 +126,16 @@ class UpdateReminderViewModel(
                     .takeIf { it.isNotEmpty() }
                     ?.let { text -> runCatching { LocalDateTime.parse(text) }.getOrNull() }
 
+                val finalRecurrence = if (parsedDate == null) "NONE" else currentState.selectedRecurrence
+
                 val reminder = repository.getReminderById(currentState.reminderId, currentUserId) ?: return@launch
                 val reminderToUpdate = reminder.copy(
                     title = currentState.title,
                     description = currentState.description,
                     dueDate = parsedDate,
                     priorityId = currentState.selectedPriority?.id,
-                    categoryId = currentState.selectedCategory?.id
+                    categoryId = currentState.selectedCategory?.id,
+                    recurrence = finalRecurrence
                 )
                 repository.updateReminder(reminderToUpdate)
                 

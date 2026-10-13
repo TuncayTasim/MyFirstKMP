@@ -29,6 +29,7 @@ sealed interface AddReminderAction {
     data class UpdateDueDate(val dueDate: String) : AddReminderAction
     data class SelectPriority(val priority: Priority?) : AddReminderAction
     data class SelectCategory(val category: Category?) : AddReminderAction
+    data class SelectRecurrence(val recurrence: String) : AddReminderAction
     data object Submit : AddReminderAction
 }
 
@@ -42,6 +43,7 @@ data class AddReminderState(
     val dueDateText: String = Constants.EMPTY_STRING,
     val selectedPriority: Priority? = null,
     val selectedCategory: Category? = null,
+    val selectedRecurrence: String = "NONE",
     val isLoading: Boolean = false
 )
 
@@ -69,9 +71,19 @@ class AddReminderViewModel(
         when (action) {
             is AddReminderAction.UpdateTitle -> _state.update { it.copy(title = action.title) }
             is AddReminderAction.UpdateDescription -> _state.update { it.copy(description = action.description) }
-            is AddReminderAction.UpdateDueDate -> _state.update { it.copy(dueDateText = action.dueDate) }
+            is AddReminderAction.UpdateDueDate -> _state.update { 
+                it.copy(
+                    dueDateText = action.dueDate,
+                    selectedRecurrence = if (action.dueDate.isBlank()) "NONE" else it.selectedRecurrence
+                ) 
+            }
             is AddReminderAction.SelectPriority -> _state.update { it.copy(selectedPriority = action.priority) }
             is AddReminderAction.SelectCategory -> _state.update { it.copy(selectedCategory = action.category) }
+            is AddReminderAction.SelectRecurrence -> _state.update { 
+                it.copy(
+                    selectedRecurrence = if (it.dueDateText.isBlank()) "NONE" else action.recurrence
+                ) 
+            }
             AddReminderAction.Submit -> submitReminder()
         }
     }
@@ -87,13 +99,16 @@ class AddReminderViewModel(
                     .takeIf { it.isNotEmpty() }
                     ?.let { text -> runCatching { LocalDateTime.parse(text) }.getOrNull() }
 
+                val finalRecurrence = if (parsedDate == null) "NONE" else currentState.selectedRecurrence
+
                 val reminder = Reminder(
                     userId = currentUserId,
                     title = currentState.title,
                     description = currentState.description,
                     dueDate = parsedDate,
                     priorityId = currentState.selectedPriority?.id,
-                    categoryId = currentState.selectedCategory?.id
+                    categoryId = currentState.selectedCategory?.id,
+                    recurrence = finalRecurrence
                 )
                 val newId = repository.addReminder(reminder)
                 

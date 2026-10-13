@@ -24,6 +24,9 @@ interface ReminderDao {
     @Query("SELECT * FROM reminders WHERE id = :id AND userId = :userId")
     suspend fun getById(id: Long, userId: String): Reminder?
 
+    @Query("SELECT * FROM reminders WHERE id = :id")
+    suspend fun getByIdRaw(id: Long): Reminder?
+
     @Query("SELECT * FROM reminders where userId = :userId AND title LIKE '%' || :title || '%' ORDER BY id")
     fun searchByTitle(title: String, userId: String): Flow<List<Reminder>>
 

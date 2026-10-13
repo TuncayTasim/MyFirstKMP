@@ -31,5 +31,6 @@ data class Reminder(
     val dueDate: LocalDateTime? = null,
     val isDone: Boolean = false,
     val priorityId: Long? = null,
-    val categoryId: Long? = null
+    val categoryId: Long? = null,
+    val recurrence: String = "NONE"
 )

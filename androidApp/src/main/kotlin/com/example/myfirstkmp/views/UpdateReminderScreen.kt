@@ -52,6 +52,7 @@ import com.example.myfirstkmp.viewModels.UpdateReminderEffect
 import com.example.myfirstkmp.views.theme.LocalAppDimensions
 import java.time.ZoneOffset
 import java.time.Instant
+import com.example.myfirstkmp.data.enums.RecurrenceType
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +65,7 @@ fun UpdateReminderScreen(
     val priorities by viewModel.priorities.collectAsState()
 
     var categoryExpanded by remember { mutableStateOf(false) }
+    var recurrenceExpanded by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
     var showTimePicker by remember { mutableStateOf(false) }
@@ -232,6 +234,58 @@ fun UpdateReminderScreen(
                     }
                 }
             }
+            
+            Row(modifier = Modifier.padding(appDimensions.paddingSmall)) {
+                val isDateSet = state.dueDateText.isNotBlank()
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    ExposedDropdownMenuBox(
+                        expanded = recurrenceExpanded && isDateSet,
+                        onExpandedChange = { if (isDateSet) recurrenceExpanded = it }
+                    ) {
+                        TextField(
+                            value = state.selectedRecurrence,
+                            onValueChange = {},
+                            readOnly = true,
+                            enabled = isDateSet,
+                            label = { Text("Recurrence") },
+                            supportingText = {
+                                if (!isDateSet) {
+                                    Text(
+                                        text = "Select a due date first to enable recurrence",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            },
+                            trailingIcon = {
+                                if (isDateSet) {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = recurrenceExpanded)
+                                }
+                            },
+                            colors = ExposedDropdownMenuDefaults.textFieldColors(),
+                            modifier = Modifier.menuAnchor().fillMaxWidth()
+                        )
+
+                        if (isDateSet) {
+                            ExposedDropdownMenu(
+                                expanded = recurrenceExpanded,
+                                onDismissRequest = { recurrenceExpanded = false }
+                            ) {
+                                RecurrenceType.entries.forEach { recurrence ->
+                                    DropdownMenuItem(
+                                        text = { Text(recurrence.name) },
+                                        onClick = {
+                                            viewModel.onAction(UpdateReminderAction.SelectRecurrence(recurrence.name))
+                                            recurrenceExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             Text(stringResource(R.string.priority_label), modifier = Modifier.align(Alignment.CenterHorizontally), textAlign = TextAlign.Center)
             Row(modifier = Modifier.padding(appDimensions.paddingSmall))
                 {
