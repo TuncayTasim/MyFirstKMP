@@ -2,33 +2,20 @@
     <!-- AddReminderScreen strings -->
     <string name="error_title_empty">Title cannot be empty</string>
     <string name="error_description_empty">Description cannot be empty</string>
-    <string name="add_reminder_page_title">Add Reminder</string>
     <string name="new_reminder">New reminder</string>
     <string name="description">Description</string>
     <string name="due_date_time_format">Due date/time</string>
-    <string name="category_label">Category:</string>
-    <string name="choose_category">Choose category</string>
     <string name="none">None</string>
     <string name="priority_label">Priority:</string>
-    <string name="choose_priority">Choose priority</string>
-    <string name="add_reminder_button">Add Reminder</string>
     <!-- UpdateReminderScreen strings -->
     <string name="update_reminder_page_title">Update Reminder</string>
     <string name="update_reminder">Update reminder</string>
-    <string name="update_category">Update category</string>
-    <string name="update_priority">Update priority</string>
     <string name="update_reminder_button">Update Reminder</string>
     <!-- HomeScreen strings -->
     <string name="app_name">Reminders</string>
-    <string name="home_page_title">Reminders App - Home page</string>
     <string name="search_reminders">Search reminders…</string>
-    <string name="light_mode_icon">☀️</string>
-    <string name="dark_mode_icon">🌙</string>
     <string name="clear_search">✕</string>
-    <string name="due_prefix">Due:</string>
-    <string name="update">Update</string>
     <string name="delete">Delete</string>
-    <string name="add_button">+</string>
     <!-- LoginScreen strings -->
     <string name="create_account">Create Account</string>
     <string name="welcome_back">Welcome Back</string>
@@ -43,8 +30,10 @@
     <string name="confirm_password_label">Confirm Password</string>
     <string name="sign_up">Sign Up</string>
     <string name="sign_in">Sign In</string>
-    <string name="already_have_account">Already have an account? Sign In</string>
-    <string name="dont_have_account">Don\'t have an account? Sign Up</string>
+    <string name="already_have_account_prompt">Already have an account?</string>
+    <string name="dont_have_account_prompt">Don\'t have an account?</string>
+    <string name="signin_footer">Your reminders are waiting for you.</string>
+    <string name="signup_footer">Start with a fresh slate.</string>
 
     <!-- ArchiveScreen strings -->
     <string name="archive_page_title">Archives</string>
@@ -52,9 +41,6 @@
     <string name="delete_reminder_confirmation">Are you sure you want to delete \'%1$s\'?</string>
     <string name="cancel">Cancel</string>
     <string name="back">Back</string>
-    <string name="priority_prefix">Priority: %1$s</string>
-    <string name="due_prefix_format">Due: %1$s</string>
-    <string name="category_prefix">Category: %1$s</string>
 
     <!-- SettingsScreen strings -->
     <string name="settings">Settings</string>
@@ -69,4 +55,62 @@
     <string name="ok">OK</string>
     <string name="select_time">Select time</string>
     <string name="category">Category</string>
+    <string name="delete_reminder_question">Delete reminder?</string>
+    <string name="delete_reminder_undo_confirmation">Delete “%1$s”? This can’t be undone.</string>
+    <string name="add_reminder_accessibility">Add reminder</string>
+    <string name="home_eyebrow">YOUR DAY, AT A GLANCE</string>
+    <string name="home_quote_eyebrow">YOUR DAILY MOMENT</string>
+    <string name="clear">Clear</string>
+    <string name="your_reminders">Your reminders</string>
+    <string name="upcoming">UPCOMING</string>
+    <string name="empty_reminders">No reminders yet. Add one to get started.</string>
+    <string name="empty_search_results">No reminders match your search.</string>
+    <string name="default_quote_text">A little progress is still progress.</string>
+    <string name="default_quote_author">Today is yours to shape.</string>
+    <string name="add_reminder_heading">Make it happen.</string>
+    <string name="add_reminder_subheading">Capture the details and get back to your day.</string>
+    <string name="title_section">TITLE</string>
+    <string name="notes_section">NOTES</string>
+    <string name="when_section">WHEN</string>
+    <string name="what_to_do_placeholder">What do you need to do?</string>
+    <string name="add_details_placeholder">Add a few details…</string>
+    <string name="please_enter_title">Please enter a title.</string>
+    <string name="please_enter_description">Please enter a description.</string>
+    <string name="date_label">Date</string>
+    <string name="time_label">Time</string>
+    <string name="choose_date">Choose date</string>
+    <string name="choose_time">Choose time</string>
+    <string name="continue_label">Continue</string>
+    <string name="save">Save</string>
+    <string name="choose_a_time">Choose a time</string>
+    <string name="recurrence_section">RECURRENCE</string>
+    <string name="priority_section">PRIORITY</string>
+    <string name="repeat">Repeat</string>
+    <string name="choose_date_for_recurrence">Choose a date before setting recurrence.</string>
+    <string name="add_reminder_action">Add reminder</string>
+    <string name="update_section_eyebrow">KEEP IT CURRENT</string>
+    <string name="edit_your_reminder">Edit your reminder</string>
+    <string name="update_reminder_subheading">Keep the important details up to date.</string>
+    <string name="description_section">DESCRIPTION</string>
+    <string name="date_time_section">DATE &amp; TIME</string>
+    <string name="category_section">CATEGORY</string>
+    <string name="repeat_section">REPEAT</string>
+    <string name="recurrence_label">Recurrence</string>
+    <string name="choose_due_date_for_recurrence">Choose a due date before setting recurrence.</string>
+    <string name="archive_subheading">Completed &amp; saved</string>
+    <string name="archive_description">Find an old reminder or reopen its details.</string>
+    <string name="archived_reminders">ARCHIVED REMINDERS</string>
+    <string name="nothing_completed">Nothing completed yet</string>
+    <string name="no_matches_found">No matches found</string>
+    <string name="completed_reminders_empty">Completed reminders will show up here.</string>
+    <string name="try_different_title">Try a different reminder title.</string>
+    <string name="your_preferences">Your preferences</string>
+    <string name="preferences_description">Make the app comfortable to use, day or night.</string>
+    <string name="switch_darker_palette">Switch to the darker palette</string>
+    <string name="account_section">ACCOUNT</string>
+    <string name="sign_out_description">Sign out of your account</string>
+    <string name="home_quote_format">“%1$s”</string>
+    <string name="home_author_format">— %1$s</string>
+    <string name="reminder_date_format">📅 %1$s</string>
+    <string name="reminder_recurrence_format">🔁 %1$s</string>
 </resources>

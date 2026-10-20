@@ -1,7 +1,6 @@
 package com.example.myfirstkmp.helpers
 
 object Constants {
-    const val UNKNOWN = "Unknown"
     const val EMPTY_STRING = ""
     const val DATABASE_NAME = "reminder_database.db"
 
