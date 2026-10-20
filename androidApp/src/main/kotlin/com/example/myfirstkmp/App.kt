@@ -26,8 +26,6 @@ import com.example.myfirstkmp.views.HomeScreen
 import com.example.myfirstkmp.views.LoginScreen
 import com.example.myfirstkmp.views.SettingsScreen
 import com.example.myfirstkmp.views.UpdateReminderScreen
-import com.example.myfirstkmp.views.theme.AppDimensions
-import com.example.myfirstkmp.views.theme.LocalAppDimensions
 import com.example.myfirstkmp.views.theme.darkColorScheme
 import com.example.myfirstkmp.views.theme.lightColorScheme
 import org.koin.compose.viewmodel.koinViewModel
@@ -35,9 +33,9 @@ import org.koin.core.context.GlobalContext
 import org.koin.core.context.GlobalContext.startKoin
 import androidx.compose.ui.platform.LocalContext
 import android.content.Context
-import androidx.compose.runtime.CompositionLocalProvider
 import com.example.myfirstkmp.di.platformModule
 import com.example.myfirstkmp.viewModels.UpdateReminderAction
+import com.example.myfirstkmp.views.constants.NavigationRoutes
 import org.koin.dsl.module
 @Composable
 fun App(database: ReminderDatabase) {
@@ -65,53 +63,52 @@ fun App(database: ReminderDatabase) {
         lightColorScheme
     }
 
-    val startDestination = if (currentUser != null) "home" else "login"
+    val startDestination = if (currentUser != null) NavigationRoutes.HOME else NavigationRoutes.LOGIN
 
     val navController = rememberNavController()
-    CompositionLocalProvider(LocalAppDimensions provides AppDimensions) {
-        MaterialTheme(colorScheme = colorScheme) {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                color = MaterialTheme.colorScheme.background
-            ) {
+    MaterialTheme(colorScheme = colorScheme) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
             NavHost(navController = navController, startDestination = startDestination) {
-                composable(route = "login") {
+                composable(route = NavigationRoutes.LOGIN) {
                     LoginScreen(
                         authViewModel = authViewModel,
                         navController = navController
                     )
                 }
-                composable(route = "home") {
+                composable(route = NavigationRoutes.HOME) {
                     HomeScreen(
                         viewModel = homeViewModel,
                         navController = navController
                     )
                 }
-                composable(route = "archive") {
+                composable(route = NavigationRoutes.ARCHIVE) {
                     ArchiveScreen(
                         viewModel = homeViewModel,
                         navController = navController
                     )
                 }
-                composable(route = "settings") {
+                composable(route = NavigationRoutes.SETTINGS) {
                     SettingsScreen(
                         viewModel = homeViewModel,
                         navController = navController,
                         authViewModel = authViewModel
                     )
                 }
-                composable(route = "addReminder") {
+                composable(route = NavigationRoutes.ADD_REMINDER) {
                     AddReminderScreen(
                         viewModel = addReminderViewModel,
                         navController = navController
                     )
                 }
                 composable(
-                    route = "updateReminder/{reminderId}",
-                    arguments = listOf(navArgument("reminderId") { type = NavType.LongType })
+                    route = NavigationRoutes.UPDATE_REMINDER,
+                    arguments = listOf(navArgument(NavigationRoutes.REMINDER_ID_ARGUMENT) { type = NavType.LongType })
                 ) { backStackEntry ->
                     val id =
-                        backStackEntry.savedStateHandle.get<Long>("reminderId") ?: return@composable
+                        backStackEntry.savedStateHandle.get<Long>(NavigationRoutes.REMINDER_ID_ARGUMENT) ?: return@composable
 
                     LaunchedEffect(id) {
                         updateReminderViewModel.onAction(UpdateReminderAction.LoadReminder(id))
@@ -121,7 +118,6 @@ fun App(database: ReminderDatabase) {
                         viewModel = updateReminderViewModel,
                         navController = navController
                     )
-                }
                 }
             }
         }
