@@ -1,24 +1,29 @@
 package com.example.myfirstkmp.views
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,16 +31,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavController
+import com.example.myfirstkmp.views.constants.AppDimensions
+import com.example.myfirstkmp.views.constants.AppOpacity
 import com.example.myfirstkmp.R
 import com.example.myfirstkmp.viewModels.AuthAction
 import com.example.myfirstkmp.viewModels.AuthViewModel
 import com.example.myfirstkmp.viewModels.RemindersAction
 import com.example.myfirstkmp.viewModels.RemindersViewModel
-import com.example.myfirstkmp.views.theme.LocalAppDimensions
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: RemindersViewModel,
@@ -43,7 +51,6 @@ fun SettingsScreen(
     navController: NavController,
 ) {
     val isDarkMode by viewModel.isDarkMode.collectAsState()
-    val appDimensions = LocalAppDimensions.current
 
     Scaffold(
         topBar = {
@@ -51,63 +58,108 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.settings)) },
                 navigationIcon = {
                     IconButton(onClick = navController::popBackStack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 }
             )
         }
-    ) { paddingValues ->
+    ) { insets ->
         Column(
             modifier = Modifier
-                .padding(paddingValues)
-                .padding(horizontal = appDimensions.paddingMedium)
+                .fillMaxWidth()
+                .padding(insets)
+                .padding(horizontal = AppDimensions.dp20, vertical = AppDimensions.dp18),
+            verticalArrangement = Arrangement.spacedBy(AppDimensions.dp24)
         ) {
-            Spacer(modifier = Modifier.height(appDimensions.spacerHeight))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = appDimensions.paddingSmall),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(appDimensions.paddingSmall)
-                ) {
-                    Icon(
-                        imageVector = if (isDarkMode) Icons.Outlined.DarkMode else Icons.Outlined.LightMode,
-                        contentDescription = stringResource(R.string.dark_mode_icon_cd),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.dark_mode),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Switch(
-                    checked = isDarkMode,
-                    onCheckedChange = { viewModel.onAction(RemindersAction.ToggleDarkMode) }
+            Column {
+                Text(
+                    text = stringResource(R.string.your_preferences),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
-            HorizontalDivider(
-                thickness = appDimensions.borderThin,
-                modifier = Modifier.padding(vertical = appDimensions.paddingSmall)
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(AppDimensions.dp22),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = AppOpacity.alpha12Percent)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = AppDimensions.dp20, vertical = AppDimensions.dp22)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(AppDimensions.dp40)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.DarkMode,
+                                contentDescription = stringResource(R.string.dark_mode_icon_cd),
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f).padding(start = AppDimensions.dp14)) {
+                            Text(
+                                text = stringResource(R.string.dark_mode),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.switch_darker_palette),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = AppDimensions.dp3)
+                            )
+                        }
+                        Switch(
+                            checked = isDarkMode,
+                            onCheckedChange = { viewModel.onAction(RemindersAction.ToggleDarkMode) }
+                        )
+                    }
+                }
+            }
 
-            Button(
-                onClick = { authViewModel?.onAction(AuthAction.SignOut) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = appDimensions.paddingSmall),
-                content = { Text(stringResource(R.string.sign_out)) }
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(AppDimensions.dp10)) {
+                Text(
+                    text = stringResource(R.string.account_section),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Bold
+                )
+                Button(
+                    onClick = { authViewModel?.onAction(AuthAction.SignOut) },
+                    modifier = Modifier.fillMaxWidth().height(AppDimensions.dp76),
+                    shape = RoundedCornerShape(AppDimensions.dp18),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.onSurface,
+                        contentColor = MaterialTheme.colorScheme.surface
+                    ),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = AppDimensions.dp16)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(AppDimensions.dp36)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = AppOpacity.alpha12Percent)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
+                    }
+                    Column(modifier = Modifier.weight(1f).padding(start = AppDimensions.dp12), horizontalAlignment = Alignment.Start) {
+                        Text(stringResource(R.string.sign_out), fontWeight = FontWeight.Bold)
+                        Text(
+                            text = stringResource(R.string.sign_out_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = AppOpacity.alpha72Percent),
+                            modifier = Modifier.padding(top = AppDimensions.dp2)
+                        )
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                }
+            }
         }
     }
 }
