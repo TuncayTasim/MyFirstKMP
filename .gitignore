@@ -16,3 +16,4 @@ captures
 !*.xcodeproj/project.xcworkspace/
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+Agent.md
